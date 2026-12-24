@@ -402,11 +402,18 @@ function logoCandidates(c){
 }
 function channelLogo(c){return logoCandidates(c)[0]||''}
 const wikiLogoCache=new Map();
-let wikiQueue=Promise.resolve();
+let logoActive=0;
+const logoJobs=[];
+function queueLogo(job){
+ return new Promise(resolve=>{
+  const run=()=>{logoActive++;Promise.resolve().then(job).then(resolve,()=>resolve('')).finally(()=>{logoActive--;if(logoJobs.length)logoJobs.shift()()})};
+  if(logoActive<4)run();else logoJobs.push(run);
+ });
+}
 function wikiLogo(c){
  const name=displayChannelName(c.name||'').trim();if(!name)return Promise.resolve('');
  if(wikiLogoCache.has(name))return wikiLogoCache.get(name);
- const job=wikiQueue.then(async()=>{
+ const job=queueLogo(async()=>{
   try{
    const params=new URLSearchParams({action:'query',generator:'search',gsrsearch:'intitle:"'+name.replace(/"/g,'')+'" logo',gsrnamespace:'6',gsrlimit:'5',prop:'imageinfo',iiprop:'url',iiurlwidth:'96',format:'json',origin:'*'});
    const r=await fetch('https://commons.wikimedia.org/w/api.php?'+params);if(!r.ok)return '';
@@ -415,14 +422,14 @@ function wikiLogo(c){
    return match?.imageinfo?.[0]?.thumburl||match?.imageinfo?.[0]?.url||'';
   }catch{return ''}
  });
- wikiQueue=job.then(()=>{});wikiLogoCache.set(name,job);return job;
+ wikiLogoCache.set(name,job);return job;
 }
 const webLogoCache=new Map();
-let webLogoQueue=Promise.resolve();
+
 function webLogo(c){
  const name=displayChannelName(c.name||'').trim();if(!name)return Promise.resolve('');
  if(webLogoCache.has(name))return webLogoCache.get(name);
- const job=webLogoQueue.then(async()=>{
+ const job=queueLogo(async()=>{
   try{
    const params=new URLSearchParams({action:'wbsearchentities',search:name,language:'en',uselang:'en',type:'item',limit:'5',format:'json',origin:'*'});
    const r=await fetch('https://www.wikidata.org/w/api.php?'+params);if(!r.ok)return '';
@@ -439,7 +446,7 @@ function webLogo(c){
    return '';
   }catch{return ''}
  });
- webLogoQueue=job.then(()=>{});webLogoCache.set(name,job);return job;
+ webLogoCache.set(name,job);return job;
 }
 async function searchLogo(c){return (await wikiLogo(c))||(await webLogo(c))}
 function addLogo(b,c){
