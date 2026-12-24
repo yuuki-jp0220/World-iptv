@@ -35,7 +35,7 @@ function play(c,url){const token=++attempt;activeUrl=url;$('diagnostics').hidden
 v.addEventListener('error',()=>{$('error').textContent='動画エラー: '+(v.error?v.error.code:'不明')+'。配信元が停止または非対応の可能性があります。'});
 function tab(m){mode=m;$('country').disabled=m==='fav';render()}
 $('retry').onclick=()=>{if(activeUrl)v.play().then(()=>$('error').textContent='').catch(e=>$('error').textContent='再生失敗: '+e.name+'。別の配信元を選んでください。')};
-$('mode').onchange=()=>{if($('mode').value==='merged'){mode='merged';$('country').disabled=false;scanMerged();return}['nex','nexall'].includes($('mode').value)?nexTab($('mode').value):$('mode').value==='free'?freeTab():$('mode').value==='iptv'?iptvTab():tab($('mode').value)};$('country').onchange=()=>mode==='merged'?scanMerged():render();$('search').oninput=render;mode='merged';load();startMerged();
+$('mode').onchange=()=>{if($('mode').value==='merged'){mode='merged';$('country').disabled=false;scanMerged();return}['nex','nexall'].includes($('mode').value)?nexTab($('mode').value):$('mode').value==='free'?freeTab():$('mode').value==='iptv'?iptvTab():tab($('mode').value)};$('country').onchange=()=>mode==='merged'?scanMerged():render();$('search').oninput=render;mode='merged';
 
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
@@ -81,4 +81,5 @@ async function scanMerged(){
  async function worker(){while(token===scanId&&mode==='merged'&&i<candidates.length){let c=candidates[i++];let ok=await checkStream(c.url);if(token!==scanId||mode!=='merged')return;done++;if(ok){let key=(c.tvgId||c.name).toLowerCase();if(!seen.has(key)){seen.add(key);mergedGood.push(c);renderMerged()}}status()}}
  await Promise.all(Array.from({length:6},worker));if(token===scanId&&mode==='merged')$('status').textContent='チェック完了：'+mergedGood.length+' チャンネル（'+done+' 件確認）';
 }
+load();startMerged();
 </script></body></html>
