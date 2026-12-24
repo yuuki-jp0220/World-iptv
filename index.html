@@ -352,7 +352,7 @@ async function checkStream(url,depth=0,signal=null){
 }
 
 function displayChannelName(name){
- return (name||'').normalize('NFKC').replace(/\s*[\[(【]\s*geo[\s-]*blocked\s*[\])】]/gi,'').replace(/^\s*qvs\s*(?:\(\s*(?:japan|jp|日本)\s*\)|\[\s*(?:japan|jp|日本)\s*\]|[-–—]\s*(?:japan|jp|日本))?\s*$/i,'QVS').replace(/\s*\(\s*FAST\s*\)/gi,'').replace(/[\s_\-（(\[【]*\bfirst\b[\s_\-）)\]】]*/gi,' ').replace(/\bnot[\s_-]*24\s*\/\s*7\b/gi,'').replace(/\b(?:full[\s-]*hd|fhd|uhd|hd|sd|[248]k|(?:2160|1080|720|576|480|360|240)[pi])\b/gi,'').replace(/\[\s*\]|\(\s*\)|【\s*】/g,'').replace(/\s{2,}/g,' ').replace(/^[\s|_-]+|[\s|_-]+$/g,'').trim()||name;
+ return (/^\s*qvs(?:$|[\s\-_.|()[\]【】]|japan|jpn|jp|日本)/i.test((name||'').normalize('NFKC').trim().replace(/^[\s\p{So}\p{Sk}]+/u,''))?'QVS':(name||'')).normalize('NFKC').replace(/\s*[\[(【]\s*geo[\s-]*blocked\s*[\])】]/gi,'').replace(/^\s*qvs\s*(?:\(\s*(?:japan|jp|日本)\s*\)|\[\s*(?:japan|jp|日本)\s*\]|[-–—]\s*(?:japan|jp|日本))?\s*$/i,'QVS').replace(/\s*\(\s*FAST\s*\)/gi,'').replace(/[\s_\-（(\[【]*\bfirst\b[\s_\-）)\]】]*/gi,' ').replace(/\bnot[\s_-]*24\s*\/\s*7\b/gi,'').replace(/\b(?:full[\s-]*hd|fhd|uhd|hd|sd|[248]k|(?:2160|1080|720|576|480|360|240)[pi])\b/gi,'').replace(/\[\s*\]|\(\s*\)|【\s*】/g,'').replace(/\s{2,}/g,' ').replace(/^[\s|_-]+|[\s|_-]+$/g,'').trim()||name;
 }
 function channelKey(c){
  let n=displayChannelName(c.name||c.tvgId||'').normalize('NFKC').toLowerCase()
@@ -361,8 +361,10 @@ function channelKey(c){
  .replace(/[\[(（【]\s*(?:backup|stream\s*\d+|[a-z]{2})\s*[\])）】]/gi,'')
  .replace(/[\[(（【]\s*geo[\s-]*blocked\s*[\])）】]/gi,'')
  .replace(/[^\p{L}\p{N}]/gu,'');
- // QVS の国名・配信元ラベル付き表記を同じチャンネルに統合
- if(/^qvs(?:japan|jp|日本|jpn|tv|channel|live|backup|[0-9]+)*$/i.test(n))return 'qvs';
+ // QVS は国名・品質・配信元ラベルが違っても同じキーに統合
+ const raw=(c.name||'').normalize('NFKC').trim().replace(/^[\s\p{So}\p{Sk}]+/u,'');
+ if(/^qvs(?:$|[\s\-_.|()[\]【】]|japan|jpn|jp|日本)/i.test(raw))return 'qvs';
+ if(/^qvs(?:japan|jp|jpn|日本|tv|channel|live|backup|[0-9]+)*$/i.test(n))return 'qvs';
  const aliases=[
   [/^(?:nhkworldjapan|nhkworldjapantv)$/,'nhk-world-japan'],
   [/^(?:qvs|qvsjapan)$/,'qvs'],
