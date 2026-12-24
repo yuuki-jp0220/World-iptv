@@ -101,7 +101,7 @@ async function scanMerged(){
  if(mode==='mergedfav'){++scanId;renderMerged();return}
  const token=++scanId,code=$('country').value;mergedGood=[];renderMerged();
  let groups=new Map();
- for(const c of merged){if(code&&c.country!==code)continue;let key=channelKey(c);if(!key)continue;
+ for(const c of merged){if(code&&c.country!==code)continue;if(/not[\s_-]*24\s*\/\s*7/i.test((c.name||'').normalize('NFKC')))continue;let key=channelKey(c);if(!key)continue;
  if(!groups.has(key))groups.set(key,{key,channel:c,urls:[]});
  let g=groups.get(key);if(!g.urls.includes(c.url))g.urls.push(c.url);
  }
