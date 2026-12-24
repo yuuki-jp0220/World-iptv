@@ -40,6 +40,8 @@ $('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('m
 
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
+ ["JP-IPTV","https://raw.githubusercontent.com/reaperc/JP-IPTV/refs/heads/main/JP.m3u"],
+ ["Japan-IPTV","https://raw.githubusercontent.com/luongz/Japan-IPTV/main/jp.m3u"],
  ["jp-iptv-epg","https://skinred78.github.io/jp-iptv-epg/jp-playlist.m3u"],
  ["IPTV Free Japanese","https://live.iptv-free.com/iptv/languages/jpn.m3u"],
  ["iptv-org Japan","https://iptv-org.github.io/iptv/countries/jp.m3u"],
@@ -198,7 +200,7 @@ async function startMerged(){
  for(let raw of (await r.text()).split(/\r?\n/)){let line=raw.trim();if(line.startsWith('#EXTINF:')){meta=line;continue}if(!meta||!line.startsWith('https://'))continue;
  const attr=k=>(meta.match(new RegExp(k+'="([^"]*)"'))||[])[1]||'';
  let name=meta.slice(meta.indexOf(',')+1).trim(),group=attr('group-title'),country=attr('tvg-country').split(';')[0].toUpperCase();
- if(!country){let m=attr('tvg-id').match(/\.([a-z]{2})(?:@|$)/i);if(m)country=m[1].toUpperCase()}
+ if(!country){let m=attr('tvg-id').match(/\.([a-z]{2})(?:@|$)/i);if(m)country=m[1].toUpperCase();else if(/japan|japanese|jp-iptv|jpiptv/i.test(source))country='JP'}
  if(name&&!/adult|xxx|porn|18\+/i.test(group+' '+name)&&/\.m3u8(?:[?#]|$)/i.test(line))out.push({id:attr('tvg-id')||name,name,country,logo:attr('tvg-logo'),tvgId:attr('tvg-id'),url:line,source});meta='';
  }return out;
  }catch{return []}
