@@ -223,6 +223,12 @@ async function startMerged(){
  }
  lists.push(yt);
  }catch{}
+ lists.push([
+ {id:'arte-fr',name:'ARTE France',country:'FR',url:'https://artefr-live.akamaized.net/hls/live/2030993/artemaster_fr/index.m3u8',source:'Public TV HLS'},
+ {id:'franceinfo-fr',name:'Franceinfo',country:'FR',url:'https://livefrancetv.akamaized.net/hls/live/2038304/Finfo/index.m3u8',source:'Public TV HLS'},
+ {id:'bvn-nl',name:'BVN',country:'NL',url:'https://d3slqpzbkinnxg.cloudfront.net/live/ngrp:bvn_all/playlist.m3u8',source:'Public TV HLS'},
+ {id:'euronews-fr',name:'Euronews French',country:'FR',url:'https://euronews-euronews-france-1-eu-live.akamaized.net/hls/live/2003802/euronews_fr/index.m3u8',source:'Public TV HLS'}
+ ]);
  let byUrl=new Map();for(const c of lists.flat())if(!byUrl.has(c.url))byUrl.set(c.url,c);
  merged=[...byUrl.values()];mergedReady=true;if(mode==='merged'||mode==='mergedfav')scanMerged();
  }catch{if(mode==='merged')$('status').textContent='リスト取得失敗'}
