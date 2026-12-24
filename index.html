@@ -260,7 +260,7 @@ function channelKey(c){
  let n=displayChannelName(c.name||c.tvgId||'').normalize('NFKC').toLowerCase()
  .replace(/[\s_\-.:|/\[\]()（）【】・]+/g,'')
  .replace(/(?:fullhd|fhd|uhd|hd|sd|2160p|1080p|720p|576p|480p|360p|4k)$/i,'')
- .replace(/(?:\u{1F1E6}-\u{1F1FF})/gu,'');
+ .replace(/[\u{1F1E6}-\u{1F1FF}]/gu,'');
  const aliases=[
   [/^(?:日テレnews24|日テレニュース24|日テレnews|ntvnews24|ntvnews|nippontelevisionnews24|ntvnews24japan)$/,'jp-ntv-news24'],
   [/^(?:fnsニュース|fnsnews|fnsnewsnetwork)$/,'jp-fns-news'],
@@ -279,7 +279,7 @@ function channelLogo(c){
 function addLogo(b,c){
  const fallback=()=>{let el=document.createElement('span');el.className='logoFallback';el.textContent='📺';b.prepend(el)};
  const url=channelLogo(c);if(!url){fallback();return}
- const im=document.createElement('img');im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';im.onerror=()=>{im.remove();fallback()};im.src=url;b.prepend(im);
+ const im=document.createElement('img');im.alt='';im.loading='lazy';im.decoding='async';im.setAttribute('fetchpriority','low');im.referrerPolicy='no-referrer';im.onerror=()=>{im.remove();fallback()};im.src=url;b.prepend(im);
 }
 async function loadLogoIndex(){
  try{
@@ -292,6 +292,7 @@ async function loadLogoIndex(){
 function refreshMissingLogos(){for(const {button,channel} of mergedRows.values()){const old=button.querySelector('.logoFallback');if(old&&channelLogo(channel)){old.remove();addLogo(button,channel)}}}
 function renderMerged(){
  const q=$('search').value.toLowerCase(),arr=mergedGood.filter(c=>c.name.toLowerCase().includes(q)&&(mode!=='mergedfav'||favs.has(c.key)||favs.has(c.name))),list=$('list');
+ if(list.firstElementChild&&!Array.from(mergedRows.values()).some(e=>e.row.parentNode===list)){mergedRows.clear();list.replaceChildren()}
  const wanted=new Set(arr.map(c=>c.key));
  for(const [key,entry] of mergedRows){if(!wanted.has(key)){entry.row.remove();mergedRows.delete(key)}}
  let cursor=list.firstElementChild;
@@ -348,7 +349,7 @@ async function scanMerged(){
     });
    }
    if(token!==scanId||mode!=='merged')return;
-   if(winner||g.external.length){
+   if(winner){
     mergedGood.push({...g.channel,key:g.key,urls:winner?[winner,...g.urls.filter(u=>u!==winner)]:[],external:!winner,url:winner||g.external[0]});
     mergedGood.sort((a,b)=>a.name.localeCompare(b.name));scheduleMergedRender();
    }
