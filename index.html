@@ -302,11 +302,26 @@ function channelKey(c){
 }
 const logoById=new Map(),logoByName=new Map();
 const extraLogos=new Map();
+const worldLogoById=new Map(),worldLogoByName=new Map();
+async function loadWorldLogos(){
+ try{
+ const r=await fetch('https://cdn.worldwide-tv.dev/database/channels.json');if(!r.ok)return;
+ const rows=await r.json();if(!Array.isArray(rows))return;
+ for(const c of rows){
+  if(!c.logo)continue;
+  for(const id of [c.iptv,...(Array.isArray(c.iptv_ids)?c.iptv_ids:[])])if(id&&!worldLogoById.has(id))worldLogoById.set(id,c.logo);
+  for(const name of [c.name,...(Array.isArray(c.aliases)?c.aliases:[])])if(typeof name==='string'&&name&&!worldLogoByName.has(logoName(name)))worldLogoByName.set(logoName(name),c.logo);
+ }
+ refreshMissingLogos();
+ }catch{}
+}
+
 const logoName=n=>(n||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+loadWorldLogos();
 async function loadExtraLogos(){try{const r=await fetch('https://jaruba.github.io/channel-logos/logo_paths.json');if(!r.ok)return;const data=await r.json();for(const [name,path] of Object.entries(data)){if(typeof path==='string'&&/^\/[a-zA-Z0-9_-]+\.png$/.test(path))extraLogos.set(logoName(name),'https://jaruba.github.io/channel-logos/export/transparent-color'+path)}refreshMissingLogos()}catch{}}
 const mergedRows=new Map();
 function logoCandidates(c){
- const urls=[c.logo,logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c)),extraLogos.get(logoName(c.name))];
+ const urls=[c.logo,worldLogoById.get(c.tvgId),worldLogoById.get(c.id),logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c)),worldLogoByName.get(logoName(c.name)),extraLogos.get(logoName(c.name))];
  return [...new Set(urls.filter(u=>{try{return new URL(u).protocol==='https:'}catch{return false}}))];
 }
 function channelLogo(c){return logoCandidates(c)[0]||''}
