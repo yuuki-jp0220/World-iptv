@@ -6,7 +6,7 @@
 <video id="video" controls playsinline></video><div id="now">チャンネルを選択</div><select id="source" hidden aria-label="配信元"></select><small id="error"></small><section id="epg" hidden style="display:block"><button id="epgLoad">📅 日本の番組表を表示</button><div id="epgText" aria-live="polite"></div></section><details id="diagnostics" hidden><summary>再生エラーの詳細</summary><pre id="debug" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><button id="retry" hidden>▶ 再生を試す</button>
 <section><select id="country" aria-label="国"><option value="">読み込み中</option></select><input id="search" placeholder="チャンネル名を検索"><select id="mode" aria-label="リスト選択"><option value="merged">📺 チャンネル（統合）</option><option value="fav">★ お気に入り</option></select></section>
 <div id="status">読み込み中…</div><div id="list"></div>
-<p><small>データ: iptv-org / Free-TV / Nexonic / Doubo Public Channel Directory (CC BY 4.0) / Free Public IPTV / Legal Free IPTV。配信地域やブラウザの制限により再生できない場合があります。</small></p></main>
+<p><small>データ: iptv-org / Free-TV / Nexonic / Teleonline / Doubo Public Channel Directory (CC BY 4.0) / Free Public IPTV / Legal Free IPTV。配信地域やブラウザの制限により再生できない場合があります。</small></p></main>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script><script>
 const $=id=>document.getElementById(id), v=$('video');let channels=[],streams=[],mode='all',hls=null,favs=new Set(),current='',activeUrl='',sources=[],sourceIndex=0,attempt=0;
 try{favs=new Set(JSON.parse(localStorage.getItem('worldiptv-favs')||'[]'))}catch{}
@@ -40,6 +40,7 @@ $('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('m
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
  ['iptv-org','https://iptv-org.github.io/iptv/index.m3u'],
+ ['Teleonline','https://teleonline.github.io/listas/tv.m3u8'],
  ['Doubo Public Channel Directory','https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/index.m3u'],
  ['Free Public IPTV','https://raw.githubusercontent.com/freecasthub/public-iptv/main/playlist.m3u'],
  ['Legal Free IPTV','https://biskyt.github.io/legalFreeIPTVplaylist/live.m3u'],
@@ -63,6 +64,25 @@ async function startMerged(){
  let [cs,ss]=await Promise.all(['channels','streams'].map(async n=>{let r=await fetch(base+n+'.json');if(!r.ok)throw Error();return r.json()}));
  let cm=new Map(cs.map(c=>[c.id,c]));
  lists.push(ss.filter(t=>{let c=cm.get(t.channel);return c&&t.url?.startsWith('https://')&&!t.http_referrer&&!t.user_agent&&!c.is_nsfw}).map(t=>{let c=cm.get(t.channel);return {id:c.id,name:c.name,country:c.country||'',logo:c.logo||'',tvgId:c.id,url:t.url,source:'チャンネル'}}));
+ }catch{}
+ try{
+ let r=await fetch('https://teleonline.github.io/listas/tv.json');if(!r.ok)throw Error();
+ let data=await r.json(),yt=[];
+ for(const country of data.countries||[]){
+ let flag=(country.name||'').match(/[\u{1F1E6}-\u{1F1FF}]{2}/u);
+ let code=flag?[...flag[0]].map(x=>String.fromCharCode(x.codePointAt(0)-0x1F1E6+65)).join(''):'';
+ for(const ambit of country.ambits||[])for(const c of ambit.channels||[]){
+ if(/adult|xxx|porn|18\+/i.test((c.name||'')+' '+(ambit.name||'')))continue;
+ for(const opt of c.options||[]){
+ if(!opt.url)continue;
+ try{let u=new URL(opt.url);if(u.protocol!=='https:')continue;
+ if(!['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(u.hostname))continue;
+ yt.push({id:c.epg_id||c.name,name:c.name,country:code,logo:c.logo||'',tvgId:c.epg_id||'',url:u.href,source:'Teleonline',external:true});
+ }catch{}
+ }
+ }
+ }
+ lists.push(yt);
  }catch{}
  let byUrl=new Map();for(const c of lists.flat())if(!byUrl.has(c.url))byUrl.set(c.url,c);
  merged=[...byUrl.values()];mergedReady=true;if(mode==='merged'||mode==='mergedfav')scanMerged();
@@ -92,7 +112,7 @@ function renderMerged(){
  let row=document.createElement('div');row.className='channel';
  let b=document.createElement('button');b.className='play';
  if(c.logo&&c.logo.startsWith('https://')){let im=document.createElement('img');im.src=c.logo;im.loading='lazy';im.onerror=()=>im.remove();b.append(im)}
- b.append(document.createTextNode(displayChannelName(c.name)));b.onclick=()=>choose(c,c.urls);
+ b.append(document.createTextNode(displayChannelName(c.name)));b.onclick=()=>{if(c.external){window.open(c.url,'_blank','noopener,noreferrer')}else choose(c,c.urls)};
  let star=document.createElement('button');star.textContent=favs.has(c.key)||favs.has(c.name)?'★':'☆';star.setAttribute('aria-label','お気に入り');
  star.onclick=()=>{if(favs.has(c.key)||favs.has(c.name)){favs.delete(c.key);favs.delete(c.name)}else favs.add(c.key);try{localStorage.setItem('worldiptv-favs',JSON.stringify([...favs]))}catch{}renderMerged()};
  row.append(b,star);list.append(row);
@@ -105,8 +125,8 @@ async function scanMerged(){
  const token=++scanId,code=$('country').value;mergedGood=[];renderMerged();
  let groups=new Map();
  for(const c of merged){if(code&&c.country!==code)continue;let key=channelKey(c);if(!key)continue;
- if(!groups.has(key))groups.set(key,{key,channel:c,urls:[]});
- let g=groups.get(key);if(!g.urls.includes(c.url))g.urls.push(c.url);
+ if(!groups.has(key))groups.set(key,{key,channel:c,urls:[],external:[]});
+ let g=groups.get(key);if(c.external){if(!g.external.includes(c.url))g.external.push(c.url)}else if(!g.urls.includes(c.url))g.urls.push(c.url);
  }
  let candidates=[...groups.values()],i=0,done=0;
  const status=()=>{$('status').textContent='再生チェック '+done+' / '+candidates.length+'　表示 '+mergedGood.length+' 件'};
@@ -130,7 +150,7 @@ async function scanMerged(){
  if(winner)valid.push(winner);
  }
  if(token!==scanId||mode!=='merged')return;
- if(valid.length){mergedGood.push({...g.channel,key:g.key,urls:valid,url:valid[0]});mergedGood.sort((a,b)=>a.name.localeCompare(b.name));renderMerged()}
+ if(valid.length||g.external.length){mergedGood.push({...g.channel,key:g.key,urls:valid,external:!valid.length,url:valid[0]||g.external[0]});mergedGood.sort((a,b)=>a.name.localeCompare(b.name));renderMerged()}
  done++;status();
  }}
  await Promise.all(Array.from({length:6},worker));
