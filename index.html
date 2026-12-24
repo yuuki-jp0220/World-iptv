@@ -6,7 +6,7 @@
 <video id="video" controls playsinline></video><div id="now">チャンネルを選択</div><select id="source" hidden aria-label="配信元"></select><small id="error"></small><section id="epg" hidden style="display:block"><button id="epgLoad">📅 日本の番組表を表示</button><div id="epgText" aria-live="polite"></div></section><details id="diagnostics" hidden><summary>再生エラーの詳細</summary><pre id="debug" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><button id="retry" hidden>▶ 再生を試す</button>
 <section><select id="country" aria-label="国"><option value="">読み込み中</option></select><input id="search" placeholder="チャンネル名を検索"><select id="mode" aria-label="リスト選択"><option value="merged">📺 チャンネル（統合）</option><option value="fav">★ お気に入り</option></select></section>
 <div id="status">読み込み中…</div><div id="list"></div>
-<p><small>データ: iptv-org / 公開ストリーム。配信地域やブラウザの制限により再生できない場合があります。</small></p></main>
+<p><small>データ: iptv-org / Free-TV / Nexonic / Doubo Public Channel Directory (CC BY 4.0) / Free Public IPTV / Legal Free IPTV。配信地域やブラウザの制限により再生できない場合があります。</small></p></main>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script><script>
 const $=id=>document.getElementById(id), v=$('video');let channels=[],streams=[],mode='all',hls=null,favs=new Set(),current='',activeUrl='',sources=[],sourceIndex=0,attempt=0;
 try{favs=new Set(JSON.parse(localStorage.getItem('worldiptv-favs')||'[]'))}catch{}
@@ -40,6 +40,9 @@ $('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('m
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
  ['iptv-org','https://iptv-org.github.io/iptv/index.m3u'],
+ ['Doubo Public Channel Directory','https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/index.m3u'],
+ ['Free Public IPTV','https://raw.githubusercontent.com/freecasthub/public-iptv/main/playlist.m3u'],
+ ['Legal Free IPTV','https://biskyt.github.io/legalFreeIPTVplaylist/live.m3u'],
  ['Free-TV','https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8'],
  ['Nexonic Verified','https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u'],
  ['Nexonic All','https://nexonic-technologies.github.io/nexonic-iptv/playlists/all.m3u']
