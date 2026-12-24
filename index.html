@@ -272,7 +272,7 @@ function renderMerged(){
 }
 async function scanMerged(){
  if(!mergedReady){$('status').textContent='統合リスト取得中…';return}
- ++scanId;
+ const token=++scanId;
  if(mode==='mergedfav'){renderMerged();return}
  const code=$('country').value,groups=new Map();
  for(const c of merged){
@@ -283,9 +283,35 @@ async function scanMerged(){
   if(c.external){if(!g.external.includes(c.url))g.external.push(c.url)}
   else if(!g.urls.includes(c.url))g.urls.push(c.url);
  }
- mergedGood=[...groups.values()].map(g=>({...g.channel,key:g.key,urls:g.urls,external:!g.urls.length,url:g.urls[0]||g.external[0]})).sort((a,b)=>a.name.localeCompare(b.name));
- renderMerged();
- $('status').textContent='統合リスト：'+mergedGood.length+' チャンネル（重複除去済み）';
+ const candidates=[...groups.values()];
+ mergedGood=[];renderMerged();let i=0,done=0;
+ const status=()=>{$('status').textContent='再生チェック '+done+' / '+candidates.length+'　表示 '+mergedGood.length+' 件'};
+ status();
+ async function worker(){
+  while(token===scanId&&mode==='merged'&&i<candidates.length){
+   const g=candidates[i++];let winner=null;
+   for(let j=0;j<g.urls.length&&!winner;j+=3){
+    if(token!==scanId||mode!=='merged')return;
+    const ac=new AbortController(),batch=g.urls.slice(j,j+3);
+    winner=await new Promise(resolve=>{
+     let left=batch.length,finished=false;
+     for(const url of batch)checkStream(url,0,ac.signal).then(ok=>{
+      if(finished)return;
+      if(ok){finished=true;resolve(url);ac.abort()}
+      else if(--left===0){finished=true;resolve(null)}
+     });
+    });
+   }
+   if(token!==scanId||mode!=='merged')return;
+   if(winner||g.external.length){
+    mergedGood.push({...g.channel,key:g.key,urls:winner?[winner,...g.urls.filter(u=>u!==winner)]:[],external:!winner,url:winner||g.external[0]});
+    mergedGood.sort((a,b)=>a.name.localeCompare(b.name));renderMerged();
+   }
+   done++;status();
+  }
+ }
+ await Promise.all(Array.from({length:6},worker));
+ if(token===scanId&&mode==='merged')$('status').textContent='チェック完了：'+mergedGood.length+' チャンネル';
 }
 
 load();startMerged();
