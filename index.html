@@ -259,7 +259,8 @@ function displayChannelName(name){
 function channelKey(c){
  let n=displayChannelName(c.name||c.tvgId||'').normalize('NFKC').toLowerCase()
  .replace(/[\s_\-.:|/\[\]()（）【】・]+/g,'')
- .replace(/(?:fullhd|fhd|uhd|hd|sd|2160p|1080p|720p|576p|480p|360p|4k)$/i,'');
+ .replace(/(?:fullhd|fhd|uhd|hd|sd|2160p|1080p|720p|576p|480p|360p|4k)$/i,'')
+ .replace(/(?:\u{1F1E6}-\u{1F1FF})/gu,'');
  const aliases=[
   [/^(?:日テレnews24|日テレニュース24|日テレnews|ntvnews24|ntvnews|nippontelevisionnews24|ntvnews24japan)$/,'jp-ntv-news24'],
   [/^(?:fnsニュース|fnsnews|fnsnewsnetwork)$/,'jp-fns-news'],
@@ -269,6 +270,7 @@ function channelKey(c){
  return n;
 }
 const logoById=new Map(),logoByName=new Map();
+const mergedRows=new Map();
 function channelLogo(c){
  const valid=u=>{try{return new URL(u).protocol==='https:'}catch{return false}};
  const urls=[c.logo,logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c))];
@@ -284,19 +286,29 @@ async function loadLogoIndex(){
  const [cs,ls]=await Promise.all(['channels','logos'].map(n=>apiJson(n)));
  for(const l of ls)if(l.channel&&l.url&&!logoById.has(l.channel))logoById.set(l.channel,l.url);
  for(const c of cs){let u=logoById.get(c.id);if(u&&!logoByName.has(channelKey(c)))logoByName.set(channelKey(c),u)}
- if(mode==='merged'||mode==='mergedfav')renderMerged();
+ if(mode==='merged'||mode==='mergedfav')refreshMissingLogos();
  }catch{}
 }
+function refreshMissingLogos(){for(const {button,channel} of mergedRows.values()){const old=button.querySelector('.logoFallback');if(old&&channelLogo(channel)){old.remove();addLogo(button,channel)}}}
 function renderMerged(){
- let q=$('search').value.toLowerCase(),arr=mergedGood.filter(c=>c.name.toLowerCase().includes(q)&&(mode!=='mergedfav'||favs.has(c.key)||favs.has(c.name))),list=$('list');list.replaceChildren();
+ const q=$('search').value.toLowerCase(),arr=mergedGood.filter(c=>c.name.toLowerCase().includes(q)&&(mode!=='mergedfav'||favs.has(c.key)||favs.has(c.name))),list=$('list');
+ const wanted=new Set(arr.map(c=>c.key));
+ for(const [key,entry] of mergedRows){if(!wanted.has(key)){entry.row.remove();mergedRows.delete(key)}}
+ let cursor=list.firstElementChild;
  for(const c of arr){
- let row=document.createElement('div');row.className='channel';
- let b=document.createElement('button');b.className='play';
- addLogo(b,c);
- b.append(document.createTextNode(displayChannelName(c.name)+(c.external?' ↗':'')));b.onclick=()=>{if(c.external){window.open(c.url,'_blank','noopener,noreferrer')}else choose(c,c.urls)};
- let star=document.createElement('button');star.textContent=favs.has(c.key)||favs.has(c.name)?'★':'☆';star.setAttribute('aria-label','お気に入り');
+ let entry=mergedRows.get(c.key);
+ if(!entry){
+ const row=document.createElement('div');row.className='channel';
+ const b=document.createElement('button');b.className='play';addLogo(b,c);
+ b.append(document.createTextNode(displayChannelName(c.name)+(c.external?' ↗':'')));
+ b.onclick=()=>{if(c.external){window.open(c.url,'_blank','noopener,noreferrer')}else choose(c,c.urls)};
+ const star=document.createElement('button');star.setAttribute('aria-label','お気に入り');
  star.onclick=()=>{if(favs.has(c.key)||favs.has(c.name)){favs.delete(c.key);favs.delete(c.name)}else favs.add(c.key);try{localStorage.setItem('worldiptv-favs',JSON.stringify([...favs]))}catch{}renderMerged()};
- row.append(b,star);list.append(row);
+ row.append(b,star);entry={row,button:b,star,channel:c};mergedRows.set(c.key,entry);
+ }
+ entry.star.textContent=favs.has(c.key)||favs.has(c.name)?'★':'☆';
+ if(entry.row!==cursor)list.insertBefore(entry.row,cursor);
+ cursor=entry.row.nextElementSibling;
  }
  if(mode==='mergedfav')$('status').textContent='お気に入り：'+arr.length+' 件';
 }
@@ -317,7 +329,7 @@ async function scanMerged(){
   else if(!g.urls.includes(c.url))g.urls.push(c.url);
  }
  const candidates=[...groups.values()];
- mergedGood=[];renderMerged();let i=0,done=0;
+ mergedGood=[];mergedRows.clear();$('list').replaceChildren();renderMerged();let i=0,done=0;
  const status=()=>{$('status').textContent='再生チェック '+done+' / '+candidates.length+'　表示 '+mergedGood.length+' 件'};
  status();
  async function worker(){
