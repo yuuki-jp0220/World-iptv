@@ -65,13 +65,14 @@ async function startMerged(){
  merged=[...byUrl.values()];mergedReady=true;if(mode==='merged'||mode==='mergedfav')scanMerged();
  }catch{if(mode==='merged')$('status').textContent='リスト取得失敗'}
 }
-async function checkStream(url,depth=0){
- const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),6500);
+async function checkStream(url,depth=0,signal=null){
+ const ac=new AbortController(),cancel=()=>ac.abort(),timer=setTimeout(cancel,4500);
+ if(signal?.aborted)cancel();else signal?.addEventListener('abort',cancel,{once:true});
  try{let r=await fetch(url,{signal:ac.signal,cache:'no-store'});if(!r.ok)return false;let t=await r.text();if(!t.trimStart().startsWith('#EXTM3U'))return false;
- let lines=t.split(/\r?\n/).map(x=>x.trim());let idx=lines.findIndex(x=>x.startsWith('#EXT-X-STREAM-INF'));if(idx>=0){let sub=lines.slice(idx+1).find(x=>x&&!x.startsWith('#'));return depth<2&&!!sub&&await checkStream(new URL(sub,r.url).href,depth+1)}
+ let lines=t.split(/\r?\n/).map(x=>x.trim());let idx=lines.findIndex(x=>x.startsWith('#EXT-X-STREAM-INF'));if(idx>=0){let sub=lines.slice(idx+1).find(x=>x&&!x.startsWith('#'));return depth<2&&!!sub&&await checkStream(new URL(sub,r.url).href,depth+1,ac.signal)}
  let i=lines.findIndex(x=>x.startsWith('#EXTINF:'));if(i<0)return false;let seg=lines.slice(i+1).find(x=>x&&!x.startsWith('#'));if(!seg)return false;
  let sr=await fetch(new URL(seg,r.url).href,{signal:ac.signal,headers:{Range:'bytes=0-1023'}});if(!sr.ok)return false;let reader=sr.body?.getReader();if(!reader)return false;let chunk=await reader.read();reader.cancel().catch(()=>{});return !!chunk.value?.length;
- }catch{return false}finally{clearTimeout(timer)}
+ }catch{return false}finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
 }
 
 function channelKey(c){
@@ -107,7 +108,21 @@ async function scanMerged(){
  async function worker(){
  while(token===scanId&&mode==='merged'&&i<candidates.length){
  let g=candidates[i++],valid=[];
- for(const url of g.urls){if(token!==scanId||mode!=='merged')return;if(await checkStream(url))valid.push(url)}
+ // 重複配信元を最大3件ずつ並行チェックし、最初の成功で確定
+ for(let j=0;j<g.urls.length&&!valid.length;j+=3){
+ if(token!==scanId||mode!=='merged')return;
+ const ac=new AbortController();
+ const batch=g.urls.slice(j,j+3);
+ const winner=await new Promise(resolve=>{
+ let left=batch.length,finished=false;
+ for(const url of batch)checkStream(url,0,ac.signal).then(ok=>{
+ if(finished)return;
+ if(ok){finished=true;resolve(url);ac.abort()}
+ else if(--left===0){finished=true;resolve(null)}
+ });
+ });
+ if(winner)valid.push(winner);
+ }
  if(token!==scanId||mode!=='merged')return;
  if(valid.length){mergedGood.push({...g.channel,key:g.key,urls:valid,url:valid[0]});mergedGood.sort((a,b)=>a.name.localeCompare(b.name));renderMerged()}
  done++;status();
