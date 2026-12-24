@@ -274,15 +274,18 @@ const extraLogos=new Map();
 const logoName=n=>(n||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 async function loadExtraLogos(){try{const r=await fetch('https://jaruba.github.io/channel-logos/logo_paths.json');if(!r.ok)return;const data=await r.json();for(const [name,path] of Object.entries(data)){if(typeof path==='string'&&/^\/[a-zA-Z0-9_-]+\.png$/.test(path))extraLogos.set(logoName(name),'https://jaruba.github.io/channel-logos/export/transparent-color'+path)}refreshMissingLogos()}catch{}}
 const mergedRows=new Map();
-function channelLogo(c){
- const valid=u=>{try{return new URL(u).protocol==='https:'}catch{return false}};
+function logoCandidates(c){
  const urls=[c.logo,logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c)),extraLogos.get(logoName(c.name))];
- return urls.find(valid)||'';
+ return [...new Set(urls.filter(u=>{try{return new URL(u).protocol==='https:'}catch{return false}}))];
 }
+function channelLogo(c){return logoCandidates(c)[0]||''}
 function addLogo(b,c){
- const fallback=()=>{let el=document.createElement('span');el.className='logoFallback';el.textContent='📺';b.prepend(el)};
- const url=channelLogo(c);if(!url){fallback();return}
- const im=document.createElement('img');im.alt='';im.loading='lazy';im.decoding='async';im.setAttribute('fetchpriority','low');im.referrerPolicy='no-referrer';im.onerror=()=>{im.remove();fallback()};im.src=url;b.prepend(im);
+ const urls=logoCandidates(c);
+ const old=b.querySelector('.logoFallback, img');if(old)old.remove();
+ if(!urls.length){let el=document.createElement('span');el.className='logoFallback';el.textContent='📺';b.prepend(el);return}
+ const im=document.createElement('img');im.alt='';im.loading='lazy';im.decoding='async';im.setAttribute('fetchpriority','low');im.referrerPolicy='no-referrer';
+ let i=0;im.onerror=()=>{if(++i<urls.length){im.src=urls[i]}else{im.remove();let el=document.createElement('span');el.className='logoFallback';el.textContent='📺';b.prepend(el)}};
+ im.src=urls[0];b.prepend(im);
 }
 async function loadLogoIndex(){
  try{
