@@ -35,7 +35,7 @@ function play(c,url){const token=++attempt;activeUrl=url;$('diagnostics').hidden
 v.addEventListener('error',()=>{$('error').textContent='動画エラー: '+(v.error?v.error.code:'不明')+'。配信元が停止または非対応の可能性があります。'});
 function tab(m){mode=m;$('country').disabled=m==='fav';render()}
 $('retry').onclick=()=>{if(activeUrl)v.play().then(()=>$('error').textContent='').catch(e=>$('error').textContent='再生失敗: '+e.name+'。別の配信元を選んでください。')};
-$('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('mode').value==='fav'?'mergedfav':'merged';$('country').disabled=mode==='mergedfav';scanMerged();return}['nex','nexall'].includes($('mode').value)?nexTab($('mode').value):$('mode').value==='free'?freeTab():$('mode').value==='iptv'?iptvTab():tab($('mode').value)};$('country').onchange=()=>mode==='merged'?scanMerged():render();$('search').oninput=render;mode='merged';
+$('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('mode').value==='fav'?'mergedfav':'merged';$('country').disabled=mode==='mergedfav';scanMerged();return}['nex','nexall'].includes($('mode').value)?nexTab($('mode').value):$('mode').value==='free'?freeTab():$('mode').value==='iptv'?iptvTab():tab($('mode').value)};$('country').onchange=()=>mode==='merged'?scanMerged():renderMerged();$('search').oninput=render;mode='merged';
 
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
@@ -73,18 +73,47 @@ async function checkStream(url,depth=0){
  let sr=await fetch(new URL(seg,r.url).href,{signal:ac.signal,headers:{Range:'bytes=0-1023'}});if(!sr.ok)return false;let reader=sr.body?.getReader();if(!reader)return false;let chunk=await reader.read();reader.cancel().catch(()=>{});return !!chunk.value?.length;
  }catch{return false}finally{clearTimeout(timer)}
 }
+
+function channelKey(c){
+ return (c.name||c.tvgId||'').normalize('NFKC').toLowerCase()
+ .replace(/\b(?:full[\s-]*hd|fhd|hd|sd|uhd|4k|1080p|720p|480p)\b/g,'')
+ .replace(/[\s_\-.\[\]()（）]+/g,'').trim();
+}
 function renderMerged(){
- let q=$('search').value.toLowerCase(),arr=mergedGood.filter(c=>(mode!=='mergedfav'||favs.has(c.name))&&c.name.toLowerCase().includes(q)),list=$('list');list.replaceChildren();
- for(const c of arr){let row=document.createElement('div');row.className='channel';let b=document.createElement('button');b.className='play';if(c.logo&&c.logo.startsWith('https://')){let im=document.createElement('img');im.src=c.logo;im.loading='lazy';im.onerror=()=>im.remove();b.append(im)}b.append(document.createTextNode(c.name));let sub=document.createElement('small');sub.textContent='';b.onclick=()=>choose(c,[c.url]);row.append(b);list.append(row)}
+ let q=$('search').value.toLowerCase(),arr=mergedGood.filter(c=>c.name.toLowerCase().includes(q)&&(mode!=='mergedfav'||favs.has(c.key)||favs.has(c.name))),list=$('list');list.replaceChildren();
+ for(const c of arr){
+ let row=document.createElement('div');row.className='channel';
+ let b=document.createElement('button');b.className='play';
+ if(c.logo&&c.logo.startsWith('https://')){let im=document.createElement('img');im.src=c.logo;im.loading='lazy';im.onerror=()=>im.remove();b.append(im)}
+ b.append(document.createTextNode(c.name));b.onclick=()=>choose(c,c.urls);
+ let star=document.createElement('button');star.textContent=favs.has(c.key)||favs.has(c.name)?'★':'☆';star.setAttribute('aria-label','お気に入り');
+ star.onclick=()=>{if(favs.has(c.key)||favs.has(c.name)){favs.delete(c.key);favs.delete(c.name)}else favs.add(c.key);try{localStorage.setItem('worldiptv-favs',JSON.stringify([...favs]))}catch{}renderMerged()};
+ row.append(b,star);list.append(row);
+ }
+ if(mode==='mergedfav')$('status').textContent='お気に入り：'+arr.length+' 件';
 }
 async function scanMerged(){
- if(!mergedReady){$('status').textContent='統合リスト取得中…';return} if(mode==='mergedfav'){++scanId;renderMerged();$('status').textContent='お気に入り：'+mergedGood.filter(c=>favs.has(c.name)).length+' 件';return}
+ if(!mergedReady){$('status').textContent='統合リスト取得中…';return}
+ if(mode==='mergedfav'){++scanId;renderMerged();return}
  const token=++scanId,code=$('country').value;mergedGood=[];renderMerged();
- let candidates=merged.filter(c=>!code||c.country===code),i=0,done=0;
- let seen=new Set();const status=()=>{$('status').textContent='統合・再生チェック '+done+' / '+candidates.length+'　通過 '+mergedGood.length+' 件'};
+ let groups=new Map();
+ for(const c of merged){if(code&&c.country!==code)continue;let key=channelKey(c);if(!key)continue;
+ if(!groups.has(key))groups.set(key,{key,channel:c,urls:[]});
+ let g=groups.get(key);if(!g.urls.includes(c.url))g.urls.push(c.url);
+ }
+ let candidates=[...groups.values()],i=0,done=0;
+ const status=()=>{$('status').textContent='再生チェック '+done+' / '+candidates.length+'　表示 '+mergedGood.length+' 件'};
  status();
- async function worker(){while(token===scanId&&mode==='merged'&&i<candidates.length){let c=candidates[i++];let ok=await checkStream(c.url);if(token!==scanId||mode!=='merged')return;done++;if(ok){let key=(c.name||c.tvgId).normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();if(!seen.has(key)){seen.add(key);mergedGood.push(c);renderMerged()}}status()}}
- await Promise.all(Array.from({length:6},worker));if(token===scanId&&mode==='merged')$('status').textContent='チェック完了：'+mergedGood.length+' チャンネル（'+done+' 件確認）';
+ async function worker(){
+ while(token===scanId&&mode==='merged'&&i<candidates.length){
+ let g=candidates[i++],valid=[];
+ for(const url of g.urls){if(token!==scanId||mode!=='merged')return;if(await checkStream(url))valid.push(url)}
+ if(token!==scanId||mode!=='merged')return;
+ if(valid.length){mergedGood.push({...g.channel,key:g.key,urls:valid,url:valid[0]});mergedGood.sort((a,b)=>a.name.localeCompare(b.name));renderMerged()}
+ done++;status();
+ }}
+ await Promise.all(Array.from({length:6},worker));
+ if(token===scanId&&mode==='merged')$('status').textContent='チェック完了：'+mergedGood.length+' チャンネル（重複除去済み）';
 }
 load();startMerged();
 </script></body></html>
