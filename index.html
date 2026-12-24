@@ -236,6 +236,7 @@ async function startMerged(){
  {id:'bvn-nl',name:'BVN',country:'NL',url:'https://d3slqpzbkinnxg.cloudfront.net/live/ngrp:bvn_all/playlist.m3u8',source:'Public TV HLS'},
  {id:'euronews-fr',name:'Euronews French',country:'FR',url:'https://euronews-euronews-france-1-eu-live.akamaized.net/hls/live/2003802/euronews_fr/index.m3u8',source:'Public TV HLS'}
  ]);
+ lists.push([{id:'abema-news',name:'ABEMA NEWS',country:'JP',url:'https://abema.tv/now-on-air/abema-news',source:'ABEMA 公式',external:true}]);
  let byUrl=new Map();for(const c of lists.flat())if(!byUrl.has(c.url))byUrl.set(c.url,c);
  merged=[...byUrl.values()];mergedReady=true;if(mode==='merged'||mode==='mergedfav')scanMerged();
  }catch{if(mode==='merged')$('status').textContent='リスト取得失敗'}
@@ -290,7 +291,7 @@ function renderMerged(){
  let row=document.createElement('div');row.className='channel';
  let b=document.createElement('button');b.className='play';
  addLogo(b,c);
- b.append(document.createTextNode(displayChannelName(c.name)));b.onclick=()=>{if(c.external){window.open(c.url,'_blank','noopener,noreferrer')}else choose(c,c.urls)};
+ b.append(document.createTextNode(displayChannelName(c.name)+(c.external?' ↗':'')));b.onclick=()=>{if(c.external){window.open(c.url,'_blank','noopener,noreferrer')}else choose(c,c.urls)};
  let star=document.createElement('button');star.textContent=favs.has(c.key)||favs.has(c.name)?'★':'☆';star.setAttribute('aria-label','お気に入り');
  star.onclick=()=>{if(favs.has(c.key)||favs.has(c.name)){favs.delete(c.key);favs.delete(c.name)}else favs.add(c.key);try{localStorage.setItem('worldiptv-favs',JSON.stringify([...favs]))}catch{}renderMerged()};
  row.append(b,star);list.append(row);
