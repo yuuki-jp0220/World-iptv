@@ -56,7 +56,7 @@ const mergedSources=[
  ["Nexonic 1080p","https://nexonic-technologies.github.io/nexonic-iptv/playlists/quality/1080p.m3u"],
  ["Nexonic 720p","https://nexonic-technologies.github.io/nexonic-iptv/playlists/quality/720p.m3u"],
  ["Nexonic sd","https://nexonic-technologies.github.io/nexonic-iptv/playlists/quality/sd.m3u"],
- ['Init-Abdellm IPTV','https://raw.githubusercontent.com/Init-Abdellm/iptv/master/playlist.m3u88'],
+ ['Init-Abdellm IPTV','https://raw.githubusercontent.com/Init-Abdellm/iptv/master/playlist.m3u8'],
  ["Shovo IPTV","https://shovo127.github.io/IPTV-By-Shovo/index.m3u"],
  ["Dearbulut Best","https://dearbulut.github.io/iptv/playlists/best.m3u"],
  ["Dearbulut Online","https://dearbulut.github.io/iptv/playlists/online.m3u"],
@@ -353,9 +353,9 @@ function displayChannelName(name){
 }
 function channelKey(c){
  let n=displayChannelName(c.name||c.tvgId||'').normalize('NFKC').toLowerCase()
- .replace(/[\s_\-.:|/\[\]()（）【】・]+/g,'')
- .replace(/(?:fullhd|fhd|uhd|hd|sd|2160p|1080p|720p|576p|480p|360p|4k)$/i,'')
- .replace(/[\u{1F1E6}-\u{1F1FF}]/gu,'');
+ .replace(/[\u{1F1E6}-\u{1F1FF}]/gu,'')
+ .replace(/\b(?:full[\s-]*hd|fhd|uhd|hd|sd|[248]k|(?:2160|1080|720|576|480|360|240)[pi]|hevc|h264|h265)\b/gi,'')
+ .replace(/[\s_\-.:|/\[\]()（）【】・]+/g,'');
  const aliases=[
   [/^(?:日テレnews24|日テレニュース24|日テレnews|ntvnews24|ntvnews|nippontelevisionnews24|ntvnews24japan)$/,'jp-ntv-news24'],
   [/^(?:fnsニュース|fnsnews|fnsnewsnetwork)$/,'jp-fns-news'],
