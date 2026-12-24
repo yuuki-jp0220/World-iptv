@@ -270,10 +270,6 @@ async function startMerged(){
  {id:'euronews-fr',name:'Euronews French',country:'FR',url:'https://euronews-euronews-france-1-eu-live.akamaized.net/hls/live/2003802/euronews_fr/index.m3u8',source:'Public TV HLS'}
  ]);
 
- lists.push([
- {id:'jleague-official',name:'Jリーグ公式チャンネル',country:'JP',url:'https://www.youtube.com/@jleaguechannel',source:'公式サッカー',external:true},
- {id:'jfa-tv',name:'JFATV',country:'JP',url:'https://www.youtube.com/@jfa',source:'公式サッカー',external:true}
- ]);
  let byUrl=new Map();for(const c of lists.flat())if(!byUrl.has(c.url))byUrl.set(c.url,c);
  merged=[...byUrl.values()];mergedReady=true;if(mode==='merged'||mode==='mergedfav')scanMerged();
  }catch{if(mode==='merged')$('status').textContent='リスト取得失敗'}
@@ -461,7 +457,7 @@ async function scanMerged(){
     });
    }
    if(token!==scanId||mode!=='merged')return;
-   if(winner||g.external.length){
+   if(winner){
     mergedGood.push({...g.channel,key:g.key,urls:winner?[winner,...g.urls.filter(u=>u!==winner)]:[],external:!winner,url:winner||g.external[0]});
     mergedGood.sort((a,b)=>a.name.localeCompare(b.name));scheduleMergedRender();
    }
