@@ -270,10 +270,13 @@ function channelKey(c){
  return n;
 }
 const logoById=new Map(),logoByName=new Map();
+const extraLogos=new Map();
+const logoName=n=>(n||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+async function loadExtraLogos(){try{const r=await fetch('https://jaruba.github.io/channel-logos/logo_paths.json');if(!r.ok)return;const data=await r.json();for(const [name,path] of Object.entries(data)){if(typeof path==='string'&&/^\/[a-zA-Z0-9_-]+\.png$/.test(path))extraLogos.set(logoName(name),'https://jaruba.github.io/channel-logos/export/transparent-color'+path)}refreshMissingLogos()}catch{}}
 const mergedRows=new Map();
 function channelLogo(c){
  const valid=u=>{try{return new URL(u).protocol==='https:'}catch{return false}};
- const urls=[c.logo,logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c))];
+ const urls=[c.logo,logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c)),extraLogos.get(logoName(c.name))];
  return urls.find(valid)||'';
 }
 function addLogo(b,c){
@@ -360,5 +363,5 @@ async function scanMerged(){
  if(token===scanId&&mode==='merged')$('status').textContent='チェック完了：'+mergedGood.length+' チャンネル';
 }
 
-load();loadLogoIndex();startMerged();
+load();loadLogoIndex();loadExtraLogos();startMerged();
 </script></body></html>
