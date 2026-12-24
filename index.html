@@ -397,7 +397,7 @@ loadMoreLogos();
 async function loadExtraLogos(){try{const r=await fetch('https://jaruba.github.io/channel-logos/logo_paths.json');if(!r.ok)return;const data=await r.json();for(const [name,path] of Object.entries(data)){if(typeof path==='string'&&/^\/[a-zA-Z0-9_-]+\.png$/.test(path))extraLogos.set(logoName(name),'https://jaruba.github.io/channel-logos/export/transparent-color'+path)}refreshMissingLogos()}catch{}}
 const mergedRows=new Map();
 function logoCandidates(c){
- const urls=[c.logo,worldLogoById.get(c.tvgId),worldLogoById.get(c.id),logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c)),worldLogoByName.get(logoName(c.name)),extraLogos.get(logoName(c.name)),moreLogoNames.get(logoName(displayChannelName(c.name))),...([c.tvgId,c.id].filter(id=>typeof id==="string"&&/^[a-z0-9_-]+\.[a-z]{2}$/i.test(id)).map(id=>"https://raw.githubusercontent.com/IPTVtuner/TV-Logos/master/"+encodeURIComponent(id)+".png"))];
+ const urls=[c.logo,worldLogoById.get(c.tvgId),worldLogoById.get(c.id),logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c)),logoByName.get(logoName(displayChannelName(c.name))),worldLogoByName.get(logoName(c.name)),extraLogos.get(logoName(c.name)),moreLogoNames.get(logoName(displayChannelName(c.name))),...([c.tvgId,c.id].filter(id=>typeof id==="string"&&/^[a-z0-9_-]+\.[a-z]{2}$/i.test(id)).map(id=>"https://raw.githubusercontent.com/IPTVtuner/TV-Logos/master/"+encodeURIComponent(id)+".png"))];
  return [...new Set(urls.filter(u=>{try{return new URL(u).protocol==='https:'}catch{return false}}))];
 }
 function channelLogo(c){return logoCandidates(c)[0]||''}
@@ -460,7 +460,7 @@ async function loadLogoIndex(){
  try{
  const [cs,ls]=await Promise.all(['channels','logos'].map(n=>apiJson(n)));
  for(const l of ls)if(l.channel&&l.url&&!logoById.has(l.channel))logoById.set(l.channel,l.url);
- for(const c of cs){let u=logoById.get(c.id);if(u&&!logoByName.has(channelKey(c)))logoByName.set(channelKey(c),u)}
+ for(const c of cs){let u=logoById.get(c.id);if(u){for(const key of [channelKey(c),logoName(displayChannelName(c.name))])if(key&&!logoByName.has(key))logoByName.set(key,u)}}
  if(mode==='merged'||mode==='mergedfav')refreshMissingLogos();
  }catch{}
 }
@@ -501,6 +501,8 @@ async function scanMerged(){
   if(!groups.has(key))groups.set(key,{key,channel:c,urls:[],external:[]});
   const g=groups.get(key);
   if(!g.channel.logo&&c.logo)g.channel={...g.channel,logo:c.logo};
+  if(!g.channel.tvgId&&c.tvgId)g.channel={...g.channel,tvgId:c.tvgId};
+  if(!g.channel.id&&c.id)g.channel={...g.channel,id:c.id};
   if(c.external){if(!g.external.includes(c.url))g.external.push(c.url)}
   else if(!g.urls.includes(c.url))g.urls.push(c.url);
  }
