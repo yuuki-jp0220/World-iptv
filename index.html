@@ -253,9 +253,16 @@ function displayChannelName(name){
  return (name||'').normalize('NFKC').replace(/\bnot[\s_-]*24\s*\/\s*7\b/gi,'').replace(/\b(?:full[\s-]*hd|fhd|uhd|hd|sd|[248]k|(?:2160|1080|720|576|480|360|240)[pi])\b/gi,'').replace(/\[\s*\]|\(\s*\)|【\s*】/g,'').replace(/\s{2,}/g,' ').replace(/^[\s|_-]+|[\s|_-]+$/g,'').trim()||name;
 }
 function channelKey(c){
- return (c.name||c.tvgId||'').normalize('NFKC').toLowerCase()
- .replace(/\b(?:full[\s-]*hd|fhd|hd|sd|uhd|4k|1080p|720p|480p)\b/g,'')
- .replace(/[\s_\-.\[\]()（）]+/g,'').trim();
+ let n=displayChannelName(c.name||c.tvgId||'').normalize('NFKC').toLowerCase()
+ .replace(/[\s_\-.:|/\[\]()（）【】・]+/g,'')
+ .replace(/(?:fullhd|fhd|uhd|hd|sd|2160p|1080p|720p|576p|480p|360p|4k)$/i,'');
+ const aliases=[
+  [/^(?:日テレnews24|日テレニュース24|日テレnews|ntvnews24|ntvnews|nippontelevisionnews24|ntvnews24japan)$/,'jp-ntv-news24'],
+  [/^(?:fnsニュース|fnsnews|fnsnewsnetwork)$/,'jp-fns-news'],
+  [/^(?:japannewsnetwork|jnnニュース|jnnnews)$/,'jp-jnn-news']
+ ];
+ for(const [pattern,key] of aliases)if(pattern.test(n))return key;
+ return n;
 }
 function renderMerged(){
  let q=$('search').value.toLowerCase(),arr=mergedGood.filter(c=>c.name.toLowerCase().includes(q)&&(mode!=='mergedfav'||favs.has(c.key)||favs.has(c.name))),list=$('list');list.replaceChildren();
