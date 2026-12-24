@@ -285,7 +285,7 @@ async function checkStream(url,depth=0,signal=null){
 }
 
 function displayChannelName(name){
- return (name||'').normalize('NFKC').replace(/[\s_\-（(\[【]*\bfirst\b[\s_\-）)\]】]*/gi,' ').replace(/\bnot[\s_-]*24\s*\/\s*7\b/gi,'').replace(/\b(?:full[\s-]*hd|fhd|uhd|hd|sd|[248]k|(?:2160|1080|720|576|480|360|240)[pi])\b/gi,'').replace(/\[\s*\]|\(\s*\)|【\s*】/g,'').replace(/\s{2,}/g,' ').replace(/^[\s|_-]+|[\s|_-]+$/g,'').trim()||name;
+ return (name||'').normalize('NFKC').replace(/\s*\(\s*FAST\s*\)/gi,'').replace(/[\s_\-（(\[【]*\bfirst\b[\s_\-）)\]】]*/gi,' ').replace(/\bnot[\s_-]*24\s*\/\s*7\b/gi,'').replace(/\b(?:full[\s-]*hd|fhd|uhd|hd|sd|[248]k|(?:2160|1080|720|576|480|360|240)[pi])\b/gi,'').replace(/\[\s*\]|\(\s*\)|【\s*】/g,'').replace(/\s{2,}/g,' ').replace(/^[\s|_-]+|[\s|_-]+$/g,'').trim()||name;
 }
 function channelKey(c){
  let n=displayChannelName(c.name||c.tvgId||'').normalize('NFKC').toLowerCase()
