@@ -289,9 +289,12 @@ const mergedSources=[
  ['Nexonic All','https://nexonic-technologies.github.io/nexonic-iptv/playlists/all.m3u']
 ];
 async function startMerged(){
+ const timedFetch=(url,ms=6500)=>fetch(url,{signal:AbortSignal.timeout(ms)});
+ const apiPromise=Promise.all(['channels','streams'].map(n=>apiJson(n))).catch(()=>null);
+ const telePromise=timedFetch('https://teleonline.github.io/listas/tv.json').catch(()=>null);
  try{
  let lists=await Promise.all(mergedSources.map(async ([source,url])=>{
- try{let r=await fetch(url);if(!r.ok)throw Error();let meta='',out=[];
+ try{let r=await timedFetch(url);if(!r.ok)throw Error();let meta='',out=[];
  for(let raw of (await r.text()).split(/\r?\n/)){let line=raw.trim();if(line.startsWith('#EXTINF:')){meta=line;continue}if(!meta||!line.startsWith('https://'))continue;
  const attr=k=>(meta.match(new RegExp(k+'="([^"]*)"'))||[])[1]||'';
  let name=meta.slice(meta.indexOf(',')+1).trim(),group=attr('group-title'),country=attr('tvg-country').split(';')[0].toUpperCase();
@@ -301,12 +304,12 @@ async function startMerged(){
  }catch{return []}
  }));
  try{
- let [cs,ss]=await Promise.all(['channels','streams'].map(n=>apiJson(n)));
+ let apiData=await apiPromise;if(!apiData)throw Error();let [cs,ss]=apiData;
  let cm=new Map(cs.map(c=>[c.id,c]));
  lists.push(ss.filter(t=>{let c=cm.get(t.channel);return c&&t.url?.startsWith('https://')&&!t.http_referrer&&!t.user_agent&&!c.is_nsfw}).map(t=>{let c=cm.get(t.channel);return {id:c.id,name:c.name,country:c.country||'',logo:c.logo||'',tvgId:c.id,url:t.url,source:'チャンネル'}}));
  }catch{}
  try{
- let r=await fetch('https://teleonline.github.io/listas/tv.json');if(!r.ok)throw Error();
+ let r=await telePromise;if(!r)throw Error();if(!r.ok)throw Error();
  let data=await r.json(),yt=[];
  for(const country of data.countries||[]){
  let flag=(country.name||'').match(/[\u{1F1E6}-\u{1F1FF}]{2}/u);
@@ -417,7 +420,7 @@ const logoJobs=[];
 function queueLogo(job){
  return new Promise(resolve=>{
   const run=()=>{logoActive++;Promise.resolve().then(job).then(resolve,()=>resolve('')).finally(()=>{logoActive--;if(logoJobs.length)logoJobs.shift()()})};
-  if(logoActive<4)run();else logoJobs.push(run);
+  if(logoActive<8)run();else logoJobs.push(run);
  });
 }
 function wikiLogo(c){
@@ -426,7 +429,7 @@ function wikiLogo(c){
  const job=queueLogo(async()=>{
   try{
    const params=new URLSearchParams({action:'query',generator:'search',gsrsearch:'intitle:"'+name.replace(/"/g,'')+'" logo',gsrnamespace:'6',gsrlimit:'5',prop:'imageinfo',iiprop:'url',iiurlwidth:'96',format:'json',origin:'*'});
-   const r=await fetch('https://commons.wikimedia.org/w/api.php?'+params);if(!r.ok)return '';
+   const r=await fetch('https://commons.wikimedia.org/w/api.php?'+params,{signal:AbortSignal.timeout(4000)});if(!r.ok)return '';
    const data=await r.json(),pages=Object.values(data.query?.pages||{});
    const match=pages.find(p=>{const t=logoName((p.title||'').replace(/^File:/i,'').replace(/\.[^.]+$/,'').replace(/logo/ig,''));return t===logoName(name)});
    return match?.imageinfo?.[0]?.thumburl||match?.imageinfo?.[0]?.url||'';
