@@ -43,6 +43,9 @@ $('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('m
 
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
+ ["Freeview Malaysia","https://freeview.github.io/iptv/playlist/my.m3u"],
+ ["Freeview Singapore","https://freeview.github.io/iptv/playlist/sg.m3u"],
+ ["Free-TV UK","https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_uk.m3u8"],
  ["Doubo Japan","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/jp.m3u"],
  ["Doubo Japan Korea","https://doubo.tv/m3u/topics/japan-korea.m3u"],
  ["Doubo J-pop","https://doubo.tv/m3u/topics/jpop.m3u"],
