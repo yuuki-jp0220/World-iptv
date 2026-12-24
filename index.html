@@ -372,7 +372,10 @@ function webLogo(c){
    const res=await fetch('https://www.wikidata.org/w/api.php?'+p);if(!res.ok)return '';
    const entity=(await res.json()).entities?.[match.id];
    const file=entity?.claims?.P154?.[0]?.mainsnak?.datavalue?.value;
-   return typeof file==='string'?'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(file)+'?width=128':'';
+   if(typeof file==='string')return 'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(file)+'?width=128';
+   const site=entity?.claims?.P856?.[0]?.mainsnak?.datavalue?.value;
+   if(typeof site==='string'){try{const u=new URL(site);if(u.protocol==='https:'||u.protocol==='http:')return 'https://www.google.com/s2/favicons?domain='+encodeURIComponent(u.hostname)+'&sz=128'}catch{}}
+   return '';
   }catch{return ''}
  });
  webLogoQueue=job.then(()=>{});webLogoCache.set(name,job);return job;
