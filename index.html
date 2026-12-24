@@ -321,7 +321,7 @@ loadWorldLogos();
 async function loadExtraLogos(){try{const r=await fetch('https://jaruba.github.io/channel-logos/logo_paths.json');if(!r.ok)return;const data=await r.json();for(const [name,path] of Object.entries(data)){if(typeof path==='string'&&/^\/[a-zA-Z0-9_-]+\.png$/.test(path))extraLogos.set(logoName(name),'https://jaruba.github.io/channel-logos/export/transparent-color'+path)}refreshMissingLogos()}catch{}}
 const mergedRows=new Map();
 function logoCandidates(c){
- const urls=[c.logo,worldLogoById.get(c.tvgId),worldLogoById.get(c.id),logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c)),worldLogoByName.get(logoName(c.name)),extraLogos.get(logoName(c.name))];
+ const urls=[c.logo,worldLogoById.get(c.tvgId),worldLogoById.get(c.id),logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c)),worldLogoByName.get(logoName(c.name)),extraLogos.get(logoName(c.name)),...([c.tvgId,c.id].filter(id=>typeof id==="string"&&/^[a-z0-9_-]+\.[a-z]{2}$/i.test(id)).map(id=>"https://raw.githubusercontent.com/IPTVtuner/TV-Logos/master/"+encodeURIComponent(id)+".png"))];
  return [...new Set(urls.filter(u=>{try{return new URL(u).protocol==='https:'}catch{return false}}))];
 }
 function channelLogo(c){return logoCandidates(c)[0]||''}
