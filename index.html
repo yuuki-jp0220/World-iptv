@@ -303,6 +303,17 @@ function channelKey(c){
 const logoById=new Map(),logoByName=new Map();
 const extraLogos=new Map();
 const worldLogoById=new Map(),worldLogoByName=new Map();
+const moreLogoNames=new Map();
+async function loadMoreLogos(){
+ try{
+ const r=await fetch('https://api.github.com/repos/hmlendea/tv-logos/contents/logos');if(!r.ok)return;
+ const files=await r.json();if(!Array.isArray(files))return;
+ for(const f of files){if(f.type!=='file'||!f.name.toLowerCase().endsWith('.png')||!f.download_url)continue;
+ const key=logoName(f.name.replace(/\.png$/i,''));if(key&&!moreLogoNames.has(key))moreLogoNames.set(key,f.download_url)}
+ refreshMissingLogos();
+ }catch{}
+}
+
 async function loadWorldLogos(){
  try{
  const r=await fetch('https://cdn.worldwide-tv.dev/database/channels.json');if(!r.ok)return;
@@ -318,10 +329,11 @@ async function loadWorldLogos(){
 
 const logoName=n=>(n||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 loadWorldLogos();
+loadMoreLogos();
 async function loadExtraLogos(){try{const r=await fetch('https://jaruba.github.io/channel-logos/logo_paths.json');if(!r.ok)return;const data=await r.json();for(const [name,path] of Object.entries(data)){if(typeof path==='string'&&/^\/[a-zA-Z0-9_-]+\.png$/.test(path))extraLogos.set(logoName(name),'https://jaruba.github.io/channel-logos/export/transparent-color'+path)}refreshMissingLogos()}catch{}}
 const mergedRows=new Map();
 function logoCandidates(c){
- const urls=[c.logo,worldLogoById.get(c.tvgId),worldLogoById.get(c.id),logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c)),worldLogoByName.get(logoName(c.name)),extraLogos.get(logoName(c.name)),...([c.tvgId,c.id].filter(id=>typeof id==="string"&&/^[a-z0-9_-]+\.[a-z]{2}$/i.test(id)).map(id=>"https://raw.githubusercontent.com/IPTVtuner/TV-Logos/master/"+encodeURIComponent(id)+".png"))];
+ const urls=[c.logo,worldLogoById.get(c.tvgId),worldLogoById.get(c.id),logoById.get(c.tvgId),logoById.get(c.id),logoByName.get(channelKey(c)),worldLogoByName.get(logoName(c.name)),extraLogos.get(logoName(c.name)),moreLogoNames.get(logoName(displayChannelName(c.name))),...([c.tvgId,c.id].filter(id=>typeof id==="string"&&/^[a-z0-9_-]+\.[a-z]{2}$/i.test(id)).map(id=>"https://raw.githubusercontent.com/IPTVtuner/TV-Logos/master/"+encodeURIComponent(id)+".png"))];
  return [...new Set(urls.filter(u=>{try{return new URL(u).protocol==='https:'}catch{return false}}))];
 }
 function channelLogo(c){return logoCandidates(c)[0]||''}
