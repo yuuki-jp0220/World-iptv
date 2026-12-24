@@ -75,6 +75,9 @@ async function checkStream(url,depth=0,signal=null){
  }catch{return false}finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
 }
 
+function displayChannelName(name){
+ return (name||'').normalize('NFKC').replace(/\b(?:full[\s-]*hd|fhd|uhd|hd|sd|[248]k|(?:2160|1080|720|576|480|360|240)[pi])\b/gi,'').replace(/\[\s*\]|\(\s*\)|【\s*】/g,'').replace(/\s{2,}/g,' ').replace(/^[\s|_-]+|[\s|_-]+$/g,'').trim()||name;
+}
 function channelKey(c){
  return (c.name||c.tvgId||'').normalize('NFKC').toLowerCase()
  .replace(/\b(?:full[\s-]*hd|fhd|hd|sd|uhd|4k|1080p|720p|480p)\b/g,'')
@@ -86,7 +89,7 @@ function renderMerged(){
  let row=document.createElement('div');row.className='channel';
  let b=document.createElement('button');b.className='play';
  if(c.logo&&c.logo.startsWith('https://')){let im=document.createElement('img');im.src=c.logo;im.loading='lazy';im.onerror=()=>im.remove();b.append(im)}
- b.append(document.createTextNode(c.name));b.onclick=()=>choose(c,c.urls);
+ b.append(document.createTextNode(displayChannelName(c.name)));b.onclick=()=>choose(c,c.urls);
  let star=document.createElement('button');star.textContent=favs.has(c.key)||favs.has(c.name)?'★':'☆';star.setAttribute('aria-label','お気に入り');
  star.onclick=()=>{if(favs.has(c.key)||favs.has(c.name)){favs.delete(c.key);favs.delete(c.name)}else favs.add(c.key);try{localStorage.setItem('worldiptv-favs',JSON.stringify([...favs]))}catch{}renderMerged()};
  row.append(b,star);list.append(row);
