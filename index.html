@@ -337,13 +337,35 @@ function logoCandidates(c){
  return [...new Set(urls.filter(u=>{try{return new URL(u).protocol==='https:'}catch{return false}}))];
 }
 function channelLogo(c){return logoCandidates(c)[0]||''}
+const wikiLogoCache=new Map();
+let wikiQueue=Promise.resolve();
+function wikiLogo(c){
+ const name=displayChannelName(c.name||'').trim();if(!name)return Promise.resolve('');
+ if(wikiLogoCache.has(name))return wikiLogoCache.get(name);
+ const job=wikiQueue.then(async()=>{
+  try{
+   const params=new URLSearchParams({action:'query',generator:'search',gsrsearch:'intitle:"'+name.replace(/"/g,'')+'" logo',gsrnamespace:'6',gsrlimit:'5',prop:'imageinfo',iiprop:'url',iiurlwidth:'96',format:'json',origin:'*'});
+   const r=await fetch('https://commons.wikimedia.org/w/api.php?'+params);if(!r.ok)return '';
+   const data=await r.json(),pages=Object.values(data.query?.pages||{});
+   const match=pages.find(p=>{const t=logoName((p.title||'').replace(/^File:/i,'').replace(/\.[^.]+$/,'').replace(/logo/ig,''));return t===logoName(name)});
+   return match?.imageinfo?.[0]?.thumburl||match?.imageinfo?.[0]?.url||'';
+  }catch{return ''}
+ });
+ wikiQueue=job.then(()=>{});wikiLogoCache.set(name,job);return job;
+}
 function addLogo(b,c){
  const urls=logoCandidates(c);
  const old=b.querySelector('.logoFallback, img');if(old)old.remove();
- if(!urls.length){let el=document.createElement('span');el.className='logoFallback';el.textContent='📺';b.prepend(el);return}
+ const fallback=()=>{let el=document.createElement('span');el.className='logoFallback';el.textContent='📺';b.prepend(el)};
  const im=document.createElement('img');im.alt='';im.loading='lazy';im.decoding='async';im.setAttribute('fetchpriority','low');im.referrerPolicy='no-referrer';
- let i=0;im.onerror=()=>{if(++i<urls.length){im.src=urls[i]}else{im.remove();let el=document.createElement('span');el.className='logoFallback';el.textContent='📺';b.prepend(el)}};
- im.src=urls[0];b.prepend(im);
+ let i=0, triedWiki=false;
+ im.onerror=async()=>{
+  if(++i<urls.length){im.src=urls[i];return}
+  if(!triedWiki){triedWiki=true;const u=await wikiLogo(c);if(!im.isConnected)return;if(u){im.src=u;return}}
+  im.remove();fallback();
+ };
+ b.prepend(im);
+ if(urls.length)im.src=urls[0];else{triedWiki=true;wikiLogo(c).then(u=>{if(!im.isConnected)return;if(u)im.src=u;else{im.remove();fallback()}})}
 }
 async function loadLogoIndex(){
  try{
