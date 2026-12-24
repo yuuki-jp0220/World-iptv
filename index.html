@@ -270,40 +270,21 @@ function renderMerged(){
 }
 async function scanMerged(){
  if(!mergedReady){$('status').textContent='統合リスト取得中…';return}
- if(mode==='mergedfav'){++scanId;renderMerged();return}
- const token=++scanId,code=$('country').value;mergedGood=[];renderMerged();
- let groups=new Map();
- for(const c of merged){if(code&&c.country!==code)continue;let key=channelKey(c);if(!key)continue;
- if(!groups.has(key))groups.set(key,{key,channel:c,urls:[],external:[]});
- let g=groups.get(key);if(c.external){if(!g.external.includes(c.url))g.external.push(c.url)}else if(!g.urls.includes(c.url))g.urls.push(c.url);
+ ++scanId;
+ if(mode==='mergedfav'){renderMerged();return}
+ const code=$('country').value,groups=new Map();
+ for(const c of merged){
+  if(code&&c.country!==code)continue;
+  const key=channelKey(c);if(!key)continue;
+  if(!groups.has(key))groups.set(key,{key,channel:c,urls:[],external:[]});
+  const g=groups.get(key);
+  if(c.external){if(!g.external.includes(c.url))g.external.push(c.url)}
+  else if(!g.urls.includes(c.url))g.urls.push(c.url);
  }
- let candidates=[...groups.values()],i=0,done=0;
- const status=()=>{$('status').textContent='再生チェック '+done+' / '+candidates.length+'　表示 '+mergedGood.length+' 件'};
- status();
- async function worker(){
- while(token===scanId&&mode==='merged'&&i<candidates.length){
- let g=candidates[i++],valid=[];
- // 重複配信元を最大3件ずつ並行チェックし、最初の成功で確定
- for(let j=0;j<g.urls.length&&!valid.length;j+=3){
- if(token!==scanId||mode!=='merged')return;
- const ac=new AbortController();
- const batch=g.urls.slice(j,j+3);
- const winner=await new Promise(resolve=>{
- let left=batch.length,finished=false;
- for(const url of batch)checkStream(url,0,ac.signal).then(ok=>{
- if(finished)return;
- if(ok){finished=true;resolve(url);ac.abort()}
- else if(--left===0){finished=true;resolve(null)}
- });
- });
- if(winner)valid.push(winner);
- }
- if(token!==scanId||mode!=='merged')return;
- if(valid.length||g.external.length){mergedGood.push({...g.channel,key:g.key,urls:valid,external:!valid.length,url:valid[0]||g.external[0]});mergedGood.sort((a,b)=>a.name.localeCompare(b.name));renderMerged()}
- done++;status();
- }}
- await Promise.all(Array.from({length:6},worker));
- if(token===scanId&&mode==='merged')$('status').textContent='チェック完了：'+mergedGood.length+' チャンネル（重複除去済み）';
+ mergedGood=[...groups.values()].map(g=>({...g.channel,key:g.key,urls:g.urls,external:!g.urls.length,url:g.urls[0]||g.external[0]})).sort((a,b)=>a.name.localeCompare(b.name));
+ renderMerged();
+ $('status').textContent='統合リスト：'+mergedGood.length+' チャンネル（重複除去済み）';
 }
+
 load();startMerged();
 </script></body></html>
