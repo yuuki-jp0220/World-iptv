@@ -43,6 +43,21 @@ $('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('m
 
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
+ ["IPTV-org nord","https://iptv-org.github.io/iptv/regions/nord.m3u"],
+ ["IPTV-org noram","https://iptv-org.github.io/iptv/regions/noram.m3u"],
+ ["IPTV-org nam","https://iptv-org.github.io/iptv/regions/nam.m3u"],
+ ["IPTV-org neu","https://iptv-org.github.io/iptv/regions/neu.m3u"],
+ ["IPTV-org oce","https://iptv-org.github.io/iptv/regions/oce.m3u"],
+ ["IPTV-org southam","https://iptv-org.github.io/iptv/regions/southam.m3u"],
+ ["IPTV-org sas","https://iptv-org.github.io/iptv/regions/sas.m3u"],
+ ["IPTV-org sea","https://iptv-org.github.io/iptv/regions/sea.m3u"],
+ ["IPTV-org saf","https://iptv-org.github.io/iptv/regions/saf.m3u"],
+ ["IPTV-org ser","https://iptv-org.github.io/iptv/regions/ser.m3u"],
+ ["IPTV-org ssa","https://iptv-org.github.io/iptv/regions/ssa.m3u"],
+ ["IPTV-org waf","https://iptv-org.github.io/iptv/regions/waf.m3u"],
+ ["IPTV-org was","https://iptv-org.github.io/iptv/regions/was.m3u"],
+ ["IPTV-org wer","https://iptv-org.github.io/iptv/regions/wer.m3u"],
+ ["IPTV-org ww","https://iptv-org.github.io/iptv/regions/ww.m3u"],
  ["Doubo Kids","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/categories/kids.m3u"],
  ["Doubo Sports","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/categories/sports.m3u"],
  ["Doubo my","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/my.m3u"],
