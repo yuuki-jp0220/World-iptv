@@ -43,6 +43,15 @@ $('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('m
 
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
+ ["Doubo Kids","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/categories/kids.m3u"],
+ ["Doubo Sports","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/categories/sports.m3u"],
+ ["Doubo my","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/my.m3u"],
+ ["Doubo id","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/id.m3u"],
+ ["Doubo vn","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/vn.m3u"],
+ ["Doubo th","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/th.m3u"],
+ ["Doubo msa","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/msa.m3u"],
+ ["Doubo ind","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/ind.m3u"],
+ ["Doubo vie","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/vie.m3u"],
  ["Nexonic categories/sports","https://nexonic-technologies.github.io/nexonic-iptv/playlists/categories/sports.m3u"],
  ["Nexonic categories/weather","https://nexonic-technologies.github.io/nexonic-iptv/playlists/categories/weather.m3u"],
  ["Nexonic categories/education","https://nexonic-technologies.github.io/nexonic-iptv/playlists/categories/education.m3u"],
