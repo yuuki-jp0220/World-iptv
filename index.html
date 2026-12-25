@@ -388,12 +388,7 @@ async function startMerged(){
  lists.push([
  {id:'sportitalia-solocalcio',name:'Sportitalia Solocalcio',country:'IT',url:'https://distribution.sportitalialive.it/sportitalia/sisolocalcio_abr/playlist.m3u8',source:'Football HLS'}
  ]);
- lists.push([
- {id:'tver-live',name:'TVer リアルタイム配信（地デジ）',country:'JP',url:'https://tver.jp/live/',source:'公式配信',external:true},
- {id:'qvc-japan',name:'QVC Japan',country:'JP',url:'https://qvc.jp/content/shop-live-tv.html',source:'公式配信',external:true},
- {id:'shop-channel-jp',name:'ショップチャンネル',country:'JP',url:'https://www.youtube.com/@ShopchannelOfficial/live',source:'公式配信',external:true}
- ]);
- let byUrl=new Map();for(const c of lists.flat())if(!byUrl.has(c.url))byUrl.set(c.url,c);
+ let byUrl=new Map();for(const c of lists.flat())if(!c.external&&!byUrl.has(c.url))byUrl.set(c.url,c);
  merged=[...byUrl.values()];mergedReady=true;if(mode==='merged'||mode==='mergedfav')scanMerged();
  }catch{if(mode==='merged')$('status').textContent='リスト取得失敗'}
 }
@@ -603,7 +598,7 @@ async function scanMerged(){
     });
    }
    if(token!==scanId||mode!=='merged')return;
-   if(winner||g.external.length){
+   if(winner){
     mergedGood.push({...g.channel,key:g.key,urls:winner?[winner,...g.urls.filter(u=>u!==winner)]:[],external:!winner,url:winner||g.external[0]});
     mergedGood.sort((a,b)=>a.name.localeCompare(b.name));scheduleMergedRender();
    }
