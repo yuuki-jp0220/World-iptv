@@ -43,6 +43,7 @@ $('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('m
 
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
+ ["Doubo Space & Weather","https://doubo.tv/m3u/topics/space-weather.m3u"],
  ["Fanmingming Global","https://live.fanmingming.com/tv/m3u/global.m3u"],
  ["Fanmingming IPv6","https://live.fanmingming.com/tv/m3u/ipv6.m3u"],
  ["iptv-org GitLab Japan","https://iptv-org.gitlab.io/iptv/countries/jp.m3u"],
@@ -402,6 +403,10 @@ async function startMerged(){
  {id:'euronews-fr',name:'Euronews French',country:'FR',url:'https://euronews-euronews-france-1-eu-live.akamaized.net/hls/live/2003802/euronews_fr/index.m3u8',source:'Public TV HLS'}
  ]);
 
+ lists.push([
+ {id:'space-live-sen',name:'Space Live powered by Sen',country:'GB',url:'https://d111bsx9oooqoh.cloudfront.net/playlist.m3u8',source:'Space Live'},
+ {id:'space-science-now',name:'Space Science Now',country:'US',url:'https://amg00376-magellan-amg00376c13-vizio-us-1392.playouts.now.amagi.tv/playlist/amg00376-magellantv-spacesciencenowmainus-vizious/playlist.m3u8',source:'Space Science Now'}
+ ]);
  lists.push([
  {id:'sportitalia-solocalcio',name:'Sportitalia Solocalcio',country:'IT',url:'https://distribution.sportitalialive.it/sportitalia/sisolocalcio_abr/playlist.m3u8',source:'Football HLS'}
  ]);
