@@ -372,6 +372,7 @@ async function startMerged(){
  }return out;
  }catch{return []}
  }));
+ lists.push([{id:'rch_108',name:'FNNプライムオンライン',country:'JP',logo:'https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/105_fnn.png',tvgId:'rch_108',url:'https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news4-cmaf-rakutenjp/playlist.m3u8',source:'Rakuten TV'}]);
  try{
  let apiData=await apiPromise;if(!apiData)throw Error();let [cs,ss]=apiData;
  let cm=new Map(cs.map(c=>[c.id,c]));
