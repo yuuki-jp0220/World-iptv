@@ -43,6 +43,13 @@ $('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('m
 
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
+ ["Japan JP_Categories","https://raw.githubusercontent.com/cherryand1112-creator/IPTV-JP/main/JP_Categories.m3u"],
+ ["Japan JP_NOVPN","https://raw.githubusercontent.com/cherryand1112-creator/IPTV-JP/main/JP_NOVPN.m3u"],
+ ["Japan JP_NOVPN_Categories","https://raw.githubusercontent.com/cherryand1112-creator/IPTV-JP/main/JP_NOVPN_Categories.m3u"],
+ ["Japan JP_Backup","https://raw.githubusercontent.com/cherryand1112-creator/IPTV-JP/main/JP_Backup.m3u"],
+ ["Japan JP_Categories_Backup","https://raw.githubusercontent.com/cherryand1112-creator/IPTV-JP/main/JP_Categories_Backup.m3u"],
+ ["Japan JP_Auto","https://raw.githubusercontent.com/cherryand1112-creator/IPTV-JP/main/JP_Auto.m3u"],
+ ["JPIPTV","https://raw.githubusercontent.com/Karmakstylez/JPIPTV/main/playlist.m3u"],
  ["IPTV-org Categories","https://iptv-org.github.io/iptv/index.category.m3u"],
  ["Doubo au","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/au.m3u"],
  ["Doubo nz","https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/nz.m3u"],
