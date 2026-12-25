@@ -416,6 +416,16 @@ async function startMerged(){
  merged=[...byUrl.values()];mergedReady=true;if(mode==='merged'||mode==='mergedfav')scanMerged();
  }catch{if(mode==='merged')$('status').textContent='リスト取得失敗'}
 }
+async function checkStream(url,depth=0,signal=null){
+ const ac=new AbortController(),cancel=()=>ac.abort(),timer=setTimeout(cancel,4500);
+ if(signal?.aborted)cancel();else signal?.addEventListener('abort',cancel,{once:true});
+ try{let r=await fetch(url,{signal:ac.signal,cache:'no-store'});if(!r.ok)return false;let t=await r.text();if(!t.trimStart().startsWith('#EXTM3U'))return false;
+ let lines=t.split(/\r?\n/).map(x=>x.trim());let idx=lines.findIndex(x=>x.startsWith('#EXT-X-STREAM-INF'));if(idx>=0){let sub=lines.slice(idx+1).find(x=>x&&!x.startsWith('#'));return depth<2&&!!sub&&await checkStream(new URL(sub,r.url).href,depth+1,ac.signal)}
+ let i=lines.findIndex(x=>x.startsWith('#EXTINF:'));if(i<0)return false;let seg=lines.slice(i+1).find(x=>x&&!x.startsWith('#'));if(!seg)return false;
+ let sr=await fetch(new URL(seg,r.url).href,{signal:ac.signal,headers:{Range:'bytes=0-1023'}});if(!sr.ok)return false;let reader=sr.body?.getReader();if(!reader)return false;let chunk=await reader.read();reader.cancel().catch(()=>{});return !!chunk.value?.length;
+ }catch{return false}finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
+}
+
 function displayChannelName(name){
  return (/^\s*qvs(?:$|[\s\-_.|()[\]【】]|japan|jpn|jp|日本)/i.test((name||'').normalize('NFKC').trim().replace(/^[\s\p{So}\p{Sk}]+/u,''))?'QVS':(name||'')).normalize('NFKC').replace(/\s*[\[(【]\s*japan\s*[\])】]/gi,'').replace(/\s*[\[(【]\s*geo[\s-]*blocked\s*[\])】]/gi,'').replace(/^\s*qvs\s*(?:\(\s*(?:japan|jp|日本)\s*\)|\[\s*(?:japan|jp|日本)\s*\]|[-–—]\s*(?:japan|jp|日本))?\s*$/i,'QVS').replace(/\s*\(\s*FAST\s*\)/gi,'').replace(/[\s_\-（(\[【]*\bfirst\b[\s_\-）)\]】]*/gi,' ').replace(/\bnot[\s_-]*24\s*\/\s*7\b/gi,'').replace(/\b(?:full[\s-]*hd|fhd|uhd|hd|sd|[248]k|(?:2160|1080|720|576|480|360|240)[pi])\b/gi,'').replace(/\[\s*\]|\(\s*\)|【\s*】/g,'').replace(/\s{2,}/g,' ').replace(/^[\s|_-]+|[\s|_-]+$/g,'').trim()||name;
 }
@@ -562,7 +572,7 @@ function renderMerged(){
  if(!entry){
  const row=document.createElement('div');row.className='channel';
  const b=document.createElement('button');b.className='play';addLogo(b,c);
- b.append(document.createTextNode(displayChannelName(c.name)+(c.external?' ↗':'')));
+ b.append(document.createTextNode(displayChannelName(c.name)+(c.checkFailed?'（要再生確認）':c.external?' ↗':'')));
  b.onclick=()=>{if(c.external){window.open(c.url,'_blank','noopener,noreferrer')}else choose(c,c.urls)};
  const star=document.createElement('button');star.setAttribute('aria-label','お気に入り');
  star.onclick=()=>{if(favs.has(c.key)||favs.has(c.name)){favs.delete(c.key);favs.delete(c.name)}else favs.add(c.key);try{localStorage.setItem('worldiptv-favs',JSON.stringify([...favs]))}catch{}renderMerged()};
@@ -576,9 +586,9 @@ function renderMerged(){
 }
 let renderPending=null;
 function scheduleMergedRender(){if(renderPending!==null)return;renderPending=setTimeout(()=>{renderPending=null;if(mode==='merged'||mode==='mergedfav')renderMerged()},250)}
-function scanMerged(){
+async function scanMerged(){
  if(!mergedReady){$('status').textContent='統合リスト取得中…';return}
- ++scanId;
+ const token=++scanId;
  if(mode==='mergedfav'){renderMerged();return}
  const code=$('country').value,groups=new Map();
  for(const c of merged){
@@ -592,16 +602,35 @@ function scanMerged(){
   if(c.external){if(!g.external.includes(c.url))g.external.push(c.url)}
   else if(!g.urls.includes(c.url))g.urls.push(c.url);
  }
- mergedGood=[...groups.values()].map(g=>({
-  ...g.channel,key:g.key,
-  urls:g.urls.length?g.urls:g.external,
-  external:g.urls.length===0,
-  url:g.urls[0]||g.external[0],
-  checkFailed:false
- })).sort((a,b)=>a.name.localeCompare(b.name));
- mergedRows.clear();$('list').replaceChildren();
- $('status').textContent='統合リスト：'+mergedGood.length+' チャンネル';
- renderMerged();
+ const candidates=[...groups.values()];
+ mergedGood=[];mergedRows.clear();$('list').replaceChildren();renderMerged();let i=0,done=0;
+ const status=()=>{$('status').textContent='再生チェック '+done+' / '+candidates.length+'　表示 '+mergedGood.length+' 件'};
+ status();
+ async function worker(){
+  while(token===scanId&&mode==='merged'&&i<candidates.length){
+   const g=candidates[i++];let winner=null;
+   for(let j=0;j<g.urls.length&&!winner;j+=3){
+    if(token!==scanId||mode!=='merged')return;
+    const ac=new AbortController(),batch=g.urls.slice(j,j+3);
+    winner=await new Promise(resolve=>{
+     let left=batch.length,finished=false;
+     for(const url of batch)checkStream(url,0,ac.signal).then(ok=>{
+      if(finished)return;
+      if(ok){finished=true;resolve(url);ac.abort()}
+      else if(--left===0){finished=true;resolve(null)}
+     });
+    });
+   }
+   if(token!==scanId||mode!=='merged')return;
+   if(winner || g.channel.id==='nhk-g-yamagata'){
+    mergedGood.push({...g.channel,key:g.key,urls:winner?[winner,...g.urls.filter(u=>u!==winner)]:g.urls,external:false,url:winner||g.urls[0],checkFailed:!winner});
+    mergedGood.sort((a,b)=>a.name.localeCompare(b.name));scheduleMergedRender();
+   }
+   done++;status();
+  }
+ }
+ await Promise.all(Array.from({length:6},worker));
+ if(token===scanId&&mode==='merged')$('status').textContent='チェック完了：'+mergedGood.length+' チャンネル';
 }
 
 load();loadLogoIndex();loadExtraLogos();startMerged();
