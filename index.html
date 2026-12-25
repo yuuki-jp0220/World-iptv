@@ -43,6 +43,12 @@ $('mode').onchange=()=>{if(['merged','fav'].includes($('mode').value)){mode=$('m
 
 let merged=[],mergedGood=[],scanId=0,mergedReady=false;
 const mergedSources=[
+ ["Fanmingming Global","https://live.fanmingming.com/tv/m3u/global.m3u"],
+ ["Fanmingming IPv6","https://live.fanmingming.com/tv/m3u/ipv6.m3u"],
+ ["iptv-org GitLab Japan","https://iptv-org.gitlab.io/iptv/countries/jp.m3u"],
+ ["iptv-org GitLab Japanese","https://iptv-org.gitlab.io/iptv/languages/jpn.m3u"],
+ ["GitFlic JP NOVPN","https://gitflic.ru/project/reaperc/jp-iptv/blob/raw?file=JP_NOVPN.m3u"],
+ ["GitFlic JP NOVPN Categories","https://gitflic.ru/project/reaperc/jp-iptv/blob/raw?file=JP_NOVPN_Categories.m3u"],
  ["JPTV-Go Japan","https://raw.githubusercontent.com/jptvgo/JPTV-Go/main/japan.m3u"],
  ["IPTV-JP Japan","https://raw.githubusercontent.com/cherryand1112-creator/IPTV-JP/main/JP.m3u"],
  ["JP-IPTV mirror","https://raw.githubusercontent.com/Mvb1122/jp-iptv-different-user/refs/heads/main/out/JP.m3u"],
