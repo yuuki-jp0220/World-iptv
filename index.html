@@ -403,6 +403,8 @@ async function startMerged(){
  {id:'tvasahi-jp',name:'テレビ朝日',country:'JP',url:'https://tvasahi.mov3.co/hls/tvasahi.m3u8',source:'Watream'},
  {id:'tvtokyo-jp',name:'テレビ東京',country:'JP',url:'https://tvtokyo.mov3.co/hls/tvtokyo.m3u8',source:'Watream'},
  {id:'fujitv-jp',name:'フジテレビ',country:'JP',url:'https://fujitv4.mov3.co/hls/fujitv.m3u8',source:'Watream'},
+ {id:'tbs-jp',name:'TBS',country:'JP',url:'https://tbs5.mov3.co/hls/tbs.m3u8',source:'Watream'},
+ {id:'nhk-jp',name:'NHK',country:'JP',url:'https://nhk4.mov3.co/hls/nhk.m3u8',source:'Watream'},
  {id:'ntv-jp',name:'日本テレビ',country:'JP',url:'https://ntv5.mov3.co/hls/ntv.m3u8',source:'Watream'},
  {id:'nhk-g-yamagata',name:'NHK総合（山形）',country:'JP',url:'https://tv-stream-test.daydreamer-json.cc/stream/a7dc7c1d8fb53cc99f9f92e528282578/master.m3u8',source:'User supplied HLS'}
  ]);
@@ -626,7 +628,7 @@ async function scanMerged(){
     });
    }
    if(token!==scanId||mode!=='merged')return;
-   if(winner){
+   if(winner || g.urls.some(u=>['https://ntv5.mov3.co/hls/ntv.m3u8','https://tvasahi.mov3.co/hls/tvasahi.m3u8','https://tbs5.mov3.co/hls/tbs.m3u8','https://tvtokyo.mov3.co/hls/tvtokyo.m3u8','https://fujitv4.mov3.co/hls/fujitv.m3u8','https://nhk4.mov3.co/hls/nhk.m3u8'].includes(u))){
     mergedGood.push({...g.channel,key:g.key,urls:winner?[winner,...g.urls.filter(u=>u!==winner)]:g.urls,external:false,url:winner||g.urls[0],checkFailed:!winner});
     mergedGood.sort((a,b)=>a.name.localeCompare(b.name));scheduleMergedRender();
    }
