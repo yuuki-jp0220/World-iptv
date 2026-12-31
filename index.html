@@ -5,7 +5,7 @@
 .play{display:flex;align-items:center;gap:9px}.channel .play img{width:48px;height:32px;object-fit:contain;display:block;margin:0;flex:none;background:#10151e;border-radius:5px}.logoFallback{width:48px;height:32px;display:grid;place-items:center;flex:none;background:#28384e;border-radius:5px;font-size:12px;color:#c6d6ea}.channel .play span:last-child{overflow-wrap:anywhere}
 </style></head><body><main><h1>🌐 World IPTV</h1>
 <form id="directForm" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center"><label for="directUrl" style="width:100%">▶ URLから直接再生（HLSテスト）</label><input id="directUrl" type="url" required placeholder="https://.../master.m3u8" style="flex:1;min-width:160px"><button type="submit">再生する</button></form>
-<video id="video" controls playsinline></video><div id="now">チャンネルを選択</div><select id="source" hidden aria-label="配信元"></select><small id="error"></small><section id="epg" hidden><button id="epgLoad">📅 日本の番組表を表示</button><button id="epgHide" hidden>番組表を非表示</button><div id="epgText" aria-live="polite" hidden></div></section><details id="diagnostics" hidden><summary>再生エラーの詳細</summary><pre id="debug" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+<video id="video" controls playsinline></video><iframe id="youtube" hidden title="YouTubeライブ" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;aspect-ratio:16/9;background:#000;border:0;border-radius:12px"></iframe><div id="now">チャンネルを選択</div><select id="source" hidden aria-label="配信元"></select><small id="error"></small><section id="epg" hidden><button id="epgLoad">📅 日本の番組表を表示</button><button id="epgHide" hidden>番組表を非表示</button><div id="epgText" aria-live="polite" hidden></div></section><details id="diagnostics" hidden><summary>再生エラーの詳細</summary><pre id="debug" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
 <section><select id="country" aria-label="国"><option value="">読み込み中</option></select><input id="search" placeholder="チャンネル名を検索"><select id="mode" aria-label="リスト選択"><option value="merged">📺 チャンネル（統合）</option><option value="fav">★ お気に入り</option></select></section>
 <div id="status">読み込み中…</div><div id="list"></div>
 <p><small>データ: iptv-org / Free-TV / Nexonic / Teleonline / JPIPTV / Free-TV Japan / IPTV Global / Legal IPTV / Doubo Public Channel Directory (CC BY 4.0) / Free Public IPTV / Legal Free IPTV。配信地域やブラウザの制限により再生できない場合があります。</small></p></main>
@@ -37,7 +37,7 @@ $('epgHide').onclick=()=>{$('epgText').hidden=true;$('epgHide').hidden=true;$('e
 $('epgLoad').onclick=async()=>{if(!epgChannel||epgChannel.country!=='JP')return;let c=epgChannel,out=$('epgText');out.hidden=false;$('epgHide').hidden=false;$('epgLoad').hidden=true;out.textContent='番組表を読み込み中…';let failed=0;try{for(const url of epgUrls){try{let r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);let doc=new DOMParser().parseFromString(await r.text(),'application/xml');if(doc.querySelector('parsererror'))throw Error('XML形式エラー');let ids=new Map(),programs=new Map();for(let el of doc.querySelectorAll('channel'))ids.set(el.getAttribute('id'),[...el.querySelectorAll('display-name')].map(n=>n.textContent));for(let el of doc.querySelectorAll('programme')){let id=el.getAttribute('channel'),start=epgTime(el.getAttribute('start')),end=epgTime(el.getAttribute('stop'));if(!Number.isFinite(start)||!Number.isFinite(end))continue;if(!programs.has(id))programs.set(id,[]);programs.get(id).push({start,end,title:el.querySelector('title')?.textContent||'番組名不明'})}if(c!==epgChannel||out.hidden)return;if(renderEpg({ids,programs})){let note=document.createElement('small');note.textContent='番組表提供元：'+new URL(url).hostname;out.append(note);return}}catch(e){failed++}}if(c===epgChannel&&!out.hidden)out.textContent=failed===epgUrls.length?'番組表を取得できませんでした。':'一致する番組表がありません。取得失敗：'+failed+'件'}finally{if(c===epgChannel){$('epgLoad').textContent='📅 番組表を更新';$('epgLoad').hidden=false}}};
 $('directForm').addEventListener('submit',e=>{e.preventDefault();let u;try{u=new URL($('directUrl').value.trim());if(u.protocol!=='https:')throw Error()}catch{$('error').textContent='有効なHTTPSのURLを入力してください。';return}choose({id:'direct-url',name:'URL直接再生'},[u.href])});
 function choose(c,urls){showEpgFor(c);sources=urls;sourceIndex=0;let sel=$('source');sel.hidden=urls.length<2;sel.replaceChildren();urls.forEach((u,i)=>{let o=document.createElement('option');o.value=i;o.textContent='配信元 '+(i+1);sel.append(o)});sel.onchange=()=>{sourceIndex=Number(sel.value);play(c,urls[sourceIndex])};play(c,urls[0])}
-function play(c,url){const token=++attempt;activeUrl=url;$('diagnostics').hidden=true;$('debug').textContent='';$('error').textContent='';if(hls){hls.destroy();hls=null}v.pause();v.removeAttribute('src');v.load();current=c.id;$('now').textContent=displayChannelName(c.name);let start=()=>v.play().catch(e=>{$('error').textContent='自動再生できません。プレイヤーの再生ボタンを押してください。'});if((/\.m3u8(?:[?#]|$)/i.test(url))&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(v);hls.on(Hls.Events.MANIFEST_PARSED,start);hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&token===attempt){let code=d.response?.code||d.networkDetails?.status||0;let host='不明';try{host=new URL(url).origin}catch{}$('diagnostics').hidden=false;$('debug').textContent='配信元 '+(sourceIndex+1)+' / '+sources.length+'\n配信サーバー: '+host+'\nURLパス: '+new URL(url).pathname+'\nエラー: '+d.type+' / '+d.details+'\nHTTP: '+(code||'取得不可')+'\n'+(code===404?'配信URLが見つかりません。':code===403?'配信元がアクセスを拒否しました。別の登録済み配信元があれば切り替えてください。':code>=500?'配信サーバー側のエラーです。':!code?'通信失敗。CORS・接続失敗などの可能性があります。原因は未確定です。配信元が1つだけの場合は切り替えできません。':'配信元の応答を確認してください。'); $('error').textContent='配信エラー: '+d.type+' / '+d.details+(d.response&&d.response.code?' (HTTP '+d.response.code+')':'')+'。配信元の停止・CORS制限などの可能性があります。'}})}else{v.src=url;start()}}
+function play(c,url){const token=++attempt;activeUrl=url;const yt=$('youtube');if(c.youtube){if(hls){hls.destroy();hls=null}v.pause();v.removeAttribute('src');v.load();v.hidden=true;yt.hidden=false;yt.src=url+'?autoplay=1&playsinline=1&rel=0';current=c.id;$('now').textContent=displayChannelName(c.name);$('error').textContent='YouTube埋め込み再生。再生できない場合は配信側の埋め込み制限の可能性があります。';$('diagnostics').hidden=true;return}yt.hidden=true;yt.removeAttribute('src');v.hidden=false;$('diagnostics').hidden=true;$('debug').textContent='';$('error').textContent='';if(hls){hls.destroy();hls=null}v.pause();v.removeAttribute('src');v.load();current=c.id;$('now').textContent=displayChannelName(c.name);let start=()=>v.play().catch(e=>{$('error').textContent='自動再生できません。プレイヤーの再生ボタンを押してください。'});if((/\.m3u8(?:[?#]|$)/i.test(url))&&window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(v);hls.on(Hls.Events.MANIFEST_PARSED,start);hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&token===attempt){let code=d.response?.code||d.networkDetails?.status||0;let host='不明';try{host=new URL(url).origin}catch{}$('diagnostics').hidden=false;$('debug').textContent='配信元 '+(sourceIndex+1)+' / '+sources.length+'\n配信サーバー: '+host+'\nURLパス: '+new URL(url).pathname+'\nエラー: '+d.type+' / '+d.details+'\nHTTP: '+(code||'取得不可')+'\n'+(code===404?'配信URLが見つかりません。':code===403?'配信元がアクセスを拒否しました。別の登録済み配信元があれば切り替えてください。':code>=500?'配信サーバー側のエラーです。':!code?'通信失敗。CORS・接続失敗などの可能性があります。原因は未確定です。配信元が1つだけの場合は切り替えできません。':'配信元の応答を確認してください。'); $('error').textContent='配信エラー: '+d.type+' / '+d.details+(d.response&&d.response.code?' (HTTP '+d.response.code+')':'')+'。配信元の停止・CORS制限などの可能性があります。'}})}else{v.src=url;start()}}
 v.addEventListener('error',()=>{$('error').textContent='動画エラー: '+(v.error?v.error.code:'不明')+'。配信元が停止または非対応の可能性があります。'});
 function tab(m){mode=m;$('country').disabled=m==='fav';render()}
 
@@ -402,7 +402,11 @@ async function startMerged(){
  lists.push(yt);
  }catch{}
  lists.push([
- {id:'nhk-g-yamagata',name:'NHK総合（山形）',country:'JP',url:'https://tv-stream-test.daydreamer-json.cc/stream/a7dc7c1d8fb53cc99f9f92e528282578/master.m3u8',source:'User supplied HLS'}
+ {id:'tbs-news-dig-live',name:'TBS NEWS DIG 24時間ライブ',country:'JP',url:'https://www.youtube.com/embed/Anr15FA9OCI',source:'Official YouTube Live',youtube:true},
+  {id:'ntv-news-live',name:'日テレNEWS24',country:'JP',url:'https://www.youtube.com/embed/t9kwjZBLI-A',source:'Official YouTube Live',youtube:true},
+  {id:'ann-news-live',name:'テレ朝NEWS24',country:'JP',url:'https://www.youtube.com/embed/coYw-eVU0Ks',source:'Official YouTube Live',youtube:true},
+  {id:'abc-kansai-news24',name:'ABCテレビ 関西News24',country:'JP',url:'https://www.youtube.com/embed/3Z7ZOgCT4SU',source:'Official YouTube Live',youtube:true},
+  {id:'nhk-g-yamagata',name:'NHK総合（山形）',country:'JP',url:'https://tv-stream-test.daydreamer-json.cc/stream/a7dc7c1d8fb53cc99f9f92e528282578/master.m3u8',source:'User supplied HLS'}
  ]);
  lists.push([
  {id:'arte-fr',name:'ARTE France',country:'FR',url:'https://artefr-live.akamaized.net/hls/live/2030993/artemaster_fr/index.m3u8',source:'Public TV HLS'},
@@ -575,7 +579,7 @@ function renderMerged(){
  const row=document.createElement('div');row.className='channel';
  const b=document.createElement('button');b.className='play';addLogo(b,c);
  b.append(document.createTextNode(displayChannelName(c.name)+(c.checkFailed?'（要再生確認）':c.external?' ↗':'')));
- b.onclick=()=>{if(c.external){window.open(c.url,'_blank','noopener,noreferrer')}else choose(c,c.urls)};
+ b.onclick=()=>{if(c.youtube)choose(c,[c.url]);else if(c.external){window.open(c.url,'_blank','noopener,noreferrer')}else choose(c,c.urls)};
  const star=document.createElement('button');star.setAttribute('aria-label','お気に入り');
  star.onclick=()=>{if(favs.has(c.key)||favs.has(c.name)){favs.delete(c.key);favs.delete(c.name)}else favs.add(c.key);try{localStorage.setItem('worldiptv-favs',JSON.stringify([...favs]))}catch{}renderMerged()};
  row.append(b,star);entry={row,button:b,star,channel:c};mergedRows.set(c.key,entry);
@@ -601,7 +605,8 @@ async function scanMerged(){
   if(!g.channel.logo&&c.logo)g.channel={...g.channel,logo:c.logo};
   if(!g.channel.tvgId&&c.tvgId)g.channel={...g.channel,tvgId:c.tvgId};
   if(!g.channel.id&&c.id)g.channel={...g.channel,id:c.id};
-  if(c.external){if(!g.external.includes(c.url))g.external.push(c.url)}
+  if(c.youtube){g.youtube=c.url}
+  else if(c.external){if(!g.external.includes(c.url))g.external.push(c.url)}
   else if(!g.urls.includes(c.url))g.urls.push(c.url);
  }
  const candidates=[...groups.values()];
@@ -610,7 +615,7 @@ async function scanMerged(){
  status();
  async function worker(){
   while(token===scanId&&mode==='merged'&&i<candidates.length){
-   const g=candidates[i++];let winner=null;
+   const g=candidates[i++];let winner=g.youtube||null;
    for(let j=0;j<g.urls.length&&!winner;j+=3){
     if(token!==scanId||mode!=='merged')return;
     const ac=new AbortController(),batch=g.urls.slice(j,j+3);
@@ -625,7 +630,7 @@ async function scanMerged(){
    }
    if(token!==scanId||mode!=='merged')return;
    if(winner){
-    mergedGood.push({...g.channel,key:g.key,urls:winner?[winner,...g.urls.filter(u=>u!==winner)]:g.urls,external:false,url:winner||g.urls[0],checkFailed:!winner});
+    mergedGood.push({...g.channel,key:g.key,urls:winner?[winner,...g.urls.filter(u=>u!==winner)]:g.urls,external:false,youtube:!!g.youtube,url:winner||g.urls[0],checkFailed:!winner&&!g.youtube});
     mergedGood.sort((a,b)=>a.name.localeCompare(b.name));scheduleMergedRender();
    }
    done++;status();
